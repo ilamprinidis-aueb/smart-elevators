@@ -1,1 +1,5 @@
+#Maven output
 target/
+
+#Vs code configuration
+.vscode/
