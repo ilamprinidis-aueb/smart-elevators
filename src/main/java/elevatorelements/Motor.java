@@ -1,7 +1,28 @@
 package elevatorelements;
+
 public class Motor {
-    private final double speed; 
-    public static final enum MotorStatus{
-        ON, OFF
-    } 
+    public static enum MotorStatus {
+        ON, 
+        OFF
+    };
+
+    private double speed;
+    private MotorStatus motorStatus;
+
+    public Motor(double speed) {
+        this.speed = speed;
+        motorStatus = MotorStatus.ON;
+    }
+
+    public double getSpeed() {
+        return speed;
+    }
+
+    public void setMotorStatus(MotorStatus motorStatus) {
+        this.motorStatus = motorStatus;
+    }
+
+    public MotorStatus getMotorStatus() {
+        return motorStatus;
+    }
 }
