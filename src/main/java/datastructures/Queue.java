@@ -41,7 +41,7 @@ public class Queue<T> {
         this.counter = 0;
     }
 
-    public void push(T n) {
+    public synchronized void push(T n) {
         if(counter == MAX_N) { //the queue is full
             throw new IllegalStateException("The queue is full");
         }
@@ -50,7 +50,7 @@ public class Queue<T> {
         counter++; //an object was added
     }
 
-    public void pop() {
+    public synchronized void pop() {
         if (counter == 0) { //the queue is empty
             throw new IllegalStateException("The queue is empty");
         }
@@ -59,14 +59,14 @@ public class Queue<T> {
         counter--; //an object was removed
     }
 
-    public T front() {
+    public synchronized T front() {
         if(counter != 0) { //the queue isn't empty
             return (T) ar[first];
         }
         return null;
     }
 
-    public boolean empty() {
+    public synchronized boolean empty() {
         return counter == 0;
     }
 }
