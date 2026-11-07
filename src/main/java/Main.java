@@ -1,3 +1,5 @@
+import datastructures.*;
+
 public class Main {
     public static void main(String[] args) {
         Elevator myElevator = new Elevator(10, 10, 10, 2); //2 m/s is the typical speed of an elevator
@@ -6,6 +8,7 @@ public class Main {
         myThread.start();
 
         myElevator.setTargetFloor(2);
+        myElevator.setTargetFloor(1);
         while(true) {
             try{
                 Thread.sleep(100);
@@ -17,7 +20,7 @@ public class Main {
             }
             System.out.println(myElevator.getDirection());
             if(myElevator.getDirection() == Elevator.Direction.IDLE) {
-                myElevator.running = false;
+                myElevator.stop();
                 break;
             }
         }
