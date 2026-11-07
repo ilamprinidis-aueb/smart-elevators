@@ -17,6 +17,7 @@ public class Elevator implements Runnable {
     };
 
     public static int index; //the index of the next Elevator
+    public static int oneSecond = 1000; //.sleep(1000) is equal to one second
     private static double heightBetweenFloors; //meters
     private static double fps; //how many times the elevator will change position in 1 second 
     private static int firstLetterCode; //in order to convert index(int) to ID(char) I need the ascii code of the letter 'a'
@@ -61,16 +62,20 @@ public class Elevator implements Runnable {
         while(running) {
             switch (operatingState) {
                 case NORMAL:
-                    if(targetFloor == -1 && !targetFloorQueue.empty()) {
+                    //if currently there is no target floor but there are target floors in the queue
+                    //then the target floor becomes the front of the queue and removes this floor from the queue
+                    if(targetFloor == -1 && !targetFloorQueue.empty()) { /
                         targetFloor = targetFloorQueue.front();
                         targetFloorQueue.pop();
-                        if(targetFloor > floor) {
+                        if(targetFloor > floor) { //choose Direction
                             direction = Direction.UP;
                         }
                         else {
                             direction = Direction.DOWN;
                         }
                     }
+                    //if currently there is no target floor and no remaining target floors in the queue
+                    //this means that currently the elevator is Idle
                     else if(targetFloor == -1 && targetFloorQueue.empty()) {
                         direction = Direction.IDLE;
                     }
@@ -92,14 +97,17 @@ public class Elevator implements Runnable {
                 if(altitude < targetFloor * heightBetweenFloors) {
                     altitude += motor.getSpeed() / fps;
                     try {
-                        Thread.sleep((long) (1000 / fps)); // 1000 = 1 second
+                        Thread.sleep((long) (oneSecond / fps)); 
+                        //if the elevator moves 4 times in one second and its speed is 2m/s then
+                        //the Thread should sleep for one second / 4 each time
+                        //and the elevator should move 2 / 4 each time
                     } catch (InterruptedException e) {
                         System.out.println("Thread interrupted");
                         Thread.currentThread().interrupt();
                         break;
                     }
                 }
-                else {
+                else { //the Elevator reached its destination
                     altitude = targetFloor * heightBetweenFloors;
                     floor = targetFloor;
                     targetFloor = -1;
@@ -109,14 +117,17 @@ public class Elevator implements Runnable {
                 if(altitude > targetFloor * heightBetweenFloors) {
                     altitude -= motor.getSpeed() / fps;
                     try {
-                        Thread.sleep((long) (1000 / fps)); // 1000 = 1 second
+                        Thread.sleep((long) (oneSecond / fps)); 
+                        //if the elevator moves 4 times in one second and its speed is 2m/s then
+                        //the Thread should sleep for one second / 4 each time
+                        //and the elevator should move 2 / 4 each time
                     } catch (InterruptedException e) {
                         System.out.println("Thread interrupted");
                         Thread.currentThread().interrupt();
                         break;
                     }
                 }
-                else {
+                else { //the Elevator reached its destination
                     altitude = targetFloor * heightBetweenFloors;
                     floor = targetFloor;
                     targetFloor = -1;
