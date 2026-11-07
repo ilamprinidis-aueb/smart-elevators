@@ -64,7 +64,7 @@ public class Elevator implements Runnable {
                 case NORMAL:
                     //if currently there is no target floor but there are target floors in the queue
                     //then the target floor becomes the front of the queue and removes this floor from the queue
-                    if(targetFloor == -1 && !targetFloorQueue.empty()) { /
+                    if(targetFloor == -1 && !targetFloorQueue.empty()) { 
                         targetFloor = targetFloorQueue.front();
                         targetFloorQueue.pop();
                         if(targetFloor > floor) { //choose Direction
