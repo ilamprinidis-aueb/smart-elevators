@@ -6,8 +6,8 @@ public class Motor {
         OFF
     };
 
-    private double speed; //m/s
-    private MotorStatus motorStatus;
+    private double speed; // m/s
+    private volatile MotorStatus motorStatus;
 
     public Motor(double speed) {
         this.speed = speed;
@@ -18,11 +18,11 @@ public class Motor {
         return speed;
     }
 
-    public void setMotorStatus(MotorStatus motorStatus) {
+    public synchronized void setMotorStatus(MotorStatus motorStatus) {
         this.motorStatus = motorStatus;
     }
 
-    public MotorStatus getMotorStatus() {
+    public synchronized MotorStatus getMotorStatus() {
         return motorStatus;
     }
 }

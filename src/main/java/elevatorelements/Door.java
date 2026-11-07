@@ -9,13 +9,17 @@ public class Door {
         CLOSING
     };
 
-    private DoorStatus doorStatus;
+    private volatile DoorStatus doorStatus;
 
     public Door() {
         doorStatus = DoorStatus.CLOSE;
     }
 
-    public DoorStatus getDoorStatus() {
+    public synchronized DoorStatus getDoorStatus() {
         return doorStatus;
+    }
+
+    public synchronized void setDoorStatus(DoorStatus doorStatus) {
+        this.doorStatus = doorStatus;
     }
 }

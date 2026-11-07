@@ -7,6 +7,7 @@ public class Main {
         Thread myThread = new Thread(myElevator);
         myThread.start();
 
+        int counter = 0;
         myElevator.setTargetFloor(2);
         myElevator.setTargetFloor(1);
         while(true) {
@@ -18,8 +19,12 @@ public class Main {
                 Thread.currentThread().interrupt();
                 break;
             }
-            System.out.println(myElevator.getDirection());
-            if(myElevator.getDirection() == Elevator.Direction.IDLE) {
+            counter++;
+            if(counter == 25) {
+                myElevator.setTargetFloor(3);
+            }
+            System.out.println(myElevator.getDirection() + " " + myElevator.getDoorStatus());
+            if(counter == 300) {
                 myElevator.stop();
                 break;
             }
