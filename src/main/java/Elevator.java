@@ -26,7 +26,7 @@ public class Elevator implements Runnable {
     private Motor motor;
     private volatile Door door;
     private char elevatorID;
-    private int floor; //last floor the elevator was
+    private volatile int floor; //last floor the elevator was
     private volatile double altitude; //meters
     private Queue<Integer> targetFloorQueue = new Queue<>();
     private int targetFloor; //-1 means there is no target floor
@@ -125,6 +125,9 @@ public class Elevator implements Runnable {
 
     public void moveTowards(int dir) { //if dir == -1 then it moves downwards, if it is 1 it moves upwards
         altitude += motor.getSpeed() / fps * dir;
+        if(Math.abs(altitude - floor*heightBetweenFloors) > heightBetweenFloors) {
+            floor += dir;
+        }
         try {
             Thread.sleep((long) (oneSecond / fps)); 
             //if the elevator moves 4 times in one second and its speed is 2m/s then
