@@ -6,7 +6,7 @@ public class Motor {
         OFF
     };
 
-    private double speed;
+    private double speed; //m/s
     private MotorStatus motorStatus;
 
     public Motor(double speed) {
