@@ -48,7 +48,7 @@ public class Elevator implements Runnable {
         altitude = 0;
         direction = Direction.IDLE;
         operatingState = OperatingState.NORMAL;
-        targetFloor = -1;
+        targetFloor = Integer.MAX_VALUE;
     }
 
     public Elevator(double width, double length, double height, double speed) {
@@ -111,7 +111,7 @@ public class Elevator implements Runnable {
     private void checkTargetFloor() {
         //if currently there is no target floor but there are target floors in the queue
         //then the target floor becomes the front of the queue and removes this floor from the queue
-        if(targetFloor == -1 && !targetFloorQueue.empty()) { 
+        if(targetFloor == Integer.MAX_VALUE && !targetFloorQueue.empty()) { 
             targetFloor = targetFloorQueue.front();
             targetFloorQueue.pop();
             if(targetFloor > floor) { //choose Direction
@@ -142,7 +142,7 @@ public class Elevator implements Runnable {
     public void reachedDestination() {
         altitude = targetFloor * heightBetweenFloors;
         floor = targetFloor;
-        targetFloor = -1;
+        targetFloor = Integer.MAX_VALUE;
         direction = Direction.IDLE;
         openDoors();
     }

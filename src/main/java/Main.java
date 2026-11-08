@@ -23,7 +23,7 @@ public class Main {
             if(counter == 25) {
                 myElevator.setTargetFloor(3);
             }
-            System.out.println(myElevator.getDirection() + " " + myElevator.getDoorStatus());
+            System.out.println(myElevator.getFloor() + " " + myElevator.getDirection() + " " + myElevator.getDoorStatus());
             if(counter == 300) {
                 myElevator.stop();
                 break;
