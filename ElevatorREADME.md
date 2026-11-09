@@ -11,7 +11,7 @@ The `Elevator` class imports and uses components from two packages: `elevatorele
 
 - `Queue.java` 
 Also, we created a custom queue that is thread-safe and space-optimized. The standard queue in Java is not thread-safe (even though thread-safe implementations exist in `java.util.concurrent`) and is typically based on a Linked List, which requires the creation and deletion of multiple objects (the nodes of the queue) during push and pop operations. 
-On the other hand, we implemented the queue using a **circular array**, which requires zero allocation or deletion of objects at runtime—just the movement of pointers (`head` and `tail`). 
+On the other hand, we implemented the queue using a **circular array**, which requires zero allocation or deletion of objects at runtime — just the movement of pointers (`head` and `tail`). 
 The only limitation of a circular array is that it has a fixed capacity. For instance, if the queue has a maximum capacity of 1,000 slots and we needed 1,001, it wouldn't be able to store it. While a hybrid approach combining a circular array with a Linked List would handle dynamic scaling, in a realistic scenario for a single elevator, having a queue with 1,000 slots is more than enough. (datastructures package)
 
 ## Then we built the main structure of each .java file
