@@ -35,6 +35,8 @@ public class Elevator implements Runnable {
 
     private boolean running = true;
 
+    private ElevatorServer server;
+
     static {
         index = 0;
         firstLetterCode = 65;
@@ -49,6 +51,7 @@ public class Elevator implements Runnable {
         direction = Direction.IDLE;
         operatingState = OperatingState.NORMAL;
         targetFloor = Integer.MAX_VALUE;
+        server = new ElevatorServer(this);
     }
 
     public Elevator(double width, double length, double height, double speed) {
