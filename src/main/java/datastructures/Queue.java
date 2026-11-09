@@ -4,7 +4,7 @@ public class Queue<T> {
     private static final int STANDARD_MAX_N = 1000; //if the MAX_N of queue is not specified
     private final int MAX_N;
     private T[] ar;
-    private int first, last, counter;
+    private volatile int first, last, counter;
     //first -> the index of the front object
     //last -> the index of the last object
     //counter -> how many objects the queue stores

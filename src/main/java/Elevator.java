@@ -24,12 +24,12 @@ public class Elevator implements Runnable {
 
     private Cage cage;
     private Motor motor;
-    private volatile Door door;
+    private Door door;
     private char elevatorID;
+    private Queue<Integer> targetFloorQueue = new Queue<>();
     private volatile int floor; //last floor the elevator was
     private volatile double altitude; //meters
-    private Queue<Integer> targetFloorQueue = new Queue<>();
-    private int targetFloor; //-1 means there is no target floor
+    private volatile int targetFloor; //-1 means there is no target floor
     private volatile Direction direction;
     private volatile OperatingState operatingState;
 
@@ -182,7 +182,7 @@ public class Elevator implements Runnable {
         return door.getDoorStatus();
     }
 
-    public void setTargetFloor(int targetFloor) {
+    public synchronized void setTargetFloor(int targetFloor) {
         try {
             targetFloorQueue.push(targetFloor);
         }
