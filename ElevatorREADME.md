@@ -19,7 +19,7 @@ The only limitation of a circular array is that it has a fixed capacity. For ins
 ## Main problems we faced
 
 **How we could have multiple elevators run at the same time but independently**
-- We asked AI for the best solution, and it suggested using **threads**. Threads also gave us the option to use `Thread.sleep()`, which we used to simulate the elevator's movement. We basically moved the elevator a certain amount of meters each time and then put the elevator's thread to sleep. We chose to update its position 4 times per second (4 FPS), though we can fine-tune this later. 
+- We asked AI for the best solution, and it suggested using **threads**. Threads also gave us the option to use `Thread.sleep()`, which we used to simulate the elevator's movement. We basically moved the elevator a certain amount of meters each time and then put the elevator's thread to sleep. We chose to update its position 4 times per second (4 FPS), although we can fine-tune this later. 
 
 **What we learned from AI:**
 - Threads are objects that manage the execution of other tasks.
@@ -36,4 +36,6 @@ The only limitation of a circular array is that it has a fixed capacity. For ins
 - Since Java does not allow creating a direct generic array (e.g., `new T[]`), we implemented the underlying array using `Object` and cast the elements down to `T` when retrieving them.
 
 **What we learned from AI:**
-- We should use @SuppressWarnings("unchecked") when we created the array of objects and casted it down to T objects.
+- We can use @SuppressWarnings("unchecked") to ignore warning which we know are not helpful.
+
+
