@@ -51,13 +51,13 @@ public class Elevator implements Runnable {
         direction = Direction.IDLE;
         operatingState = OperatingState.NORMAL;
         targetFloor = Integer.MAX_VALUE;
-        server = new ElevatorServer(this);
     }
 
     public Elevator(double width, double length, double height, double speed) {
         cage = new Cage(width, length, height);
         motor = new Motor(speed);
         door = new Door();
+        server = new ElevatorServer(this, port, elevatorID);
     }
 
     @Override
@@ -193,6 +193,10 @@ public class Elevator implements Runnable {
             System.out.println(e);
         }
         return;
+    }
+
+    public String getStatus() {
+        return elevatorID + " " + direction.name() + " " + door.getDoorStatus().name();
     }
 
     public void stop() {
