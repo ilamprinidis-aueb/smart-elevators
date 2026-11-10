@@ -53,7 +53,7 @@ public class Elevator implements Runnable {
         targetFloor = Integer.MAX_VALUE;
     }
 
-    public Elevator(double width, double length, double height, double speed) {
+    public Elevator(double width, double length, double height, double speed, int port) {
         cage = new Cage(width, length, height);
         motor = new Motor(speed);
         door = new Door();
