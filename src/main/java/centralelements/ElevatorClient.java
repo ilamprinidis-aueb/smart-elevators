@@ -10,7 +10,8 @@ public class ElevatorClient {
     public static void sendRequest(int targetFloor) throws Exception{
         HttpClient client = HttpClient.newHttpClient();
 
-        String json = "{\"targetFloor\":" + "targetFloor\"}" ;        
+        String json = "{  \"targetFloor\":" + "\""+ targetFloor + "\"  }" ;
+        System.out.println(json);
         
         HttpRequest request = HttpRequest.newBuilder()
                 .uri(URI.create("/api/v1/elevators/a/stops"))
