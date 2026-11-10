@@ -65,6 +65,8 @@ public class Elevator implements Runnable {
         } catch (IOException e) {
             System.out.println("Elevator Server interrupted, ID: " + elevatorID);
         }
+
+        new Thread(this).start();
     }
 
     @Override
