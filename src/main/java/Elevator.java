@@ -1,6 +1,8 @@
 import elevatorelements.*;
 import datastructures.*;
 
+import java.io.IOException;
+
 public class Elevator implements Runnable {
 
     public static enum Direction {
@@ -58,6 +60,11 @@ public class Elevator implements Runnable {
         motor = new Motor(speed);
         door = new Door();
         server = new ElevatorServer(this, port, elevatorID);
+        try{
+            server.start();
+        } catch (IOException e) {
+            System.out.println("Elevator Server interrupted, ID: " + elevatorID);
+        }
     }
 
     @Override
@@ -201,6 +208,7 @@ public class Elevator implements Runnable {
 
     public void stop() {
         running = false;
+        server.stop();
         return;
     }
 }
