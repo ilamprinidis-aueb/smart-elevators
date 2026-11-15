@@ -1,5 +1,6 @@
 package ui.model;
 
-public class RideResponseDto {
-    
-}
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
+
+@JsonIgnoreProperties(ignoreUnknown = true)
+public record RideResponseDto(int status, String assignedElevator) {}
