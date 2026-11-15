@@ -4,7 +4,7 @@ package centralelements ;
 public class CentralControl {
     private static final CentralControl instance = new CentralControl();
     private ElevatorClient elevatorClient = new ElevatorClient();
-    private DispatchServer dispatchServer = new DispatchServer();
+    private DispatchServer dispatchServer = new DispatchServer(8080);
     /** Return the single instance  */
     public static CentralControl getInstance() {
         return instance;
@@ -23,6 +23,6 @@ public class CentralControl {
     };
     public Status status = Status.OPERATIONAL;
 
-    private ELEVATOR_NUMBER;
+    private int ELEVATOR_NUMBER = 0;
 
 }

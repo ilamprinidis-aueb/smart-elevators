@@ -2,7 +2,7 @@ import datastructures.*;
 
 public class Main {
     public static void main(String[] args) {
-        Elevator myElevator = new Elevator(10, 10, 10, 2, 8080); //2 m/s is the typical speed of an elevator
+        Elevator myElevator = new Elevator(10, 10, 10, 2, 8081); //2 m/s is the typical speed of an elevator
 
         Thread myThread = new Thread(myElevator);
         myThread.start();
