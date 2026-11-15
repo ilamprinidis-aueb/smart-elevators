@@ -5,6 +5,11 @@ import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 
+
+/* 
+The elevator Client does the Central Control -> Elevator Control communication.
+It's just a simple command of telling an elevator to go to a target floor.
+*/
 public class ElevatorClient {
 
     public static void sendRequest(int targetFloor) throws Exception{

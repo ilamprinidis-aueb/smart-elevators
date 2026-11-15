@@ -4,10 +4,12 @@ package centralelements ;
 public class CentralControl {
     private static final CentralControl instance = new CentralControl();
     private ElevatorClient elevatorClient = new ElevatorClient();
+    private DispatchServer dispatchServer = new DispatchServer();
     /** Return the single instance  */
     public static CentralControl getInstance() {
         return instance;
     }
+
 
     /** Supress public default constructor to assure non-instantiation */
     private CentralControl() {
@@ -20,4 +22,7 @@ public class CentralControl {
         NO_POWER
     };
     public Status status = Status.OPERATIONAL;
+
+    private ELEVATOR_NUMBER;
+
 }
