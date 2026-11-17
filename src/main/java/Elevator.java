@@ -204,6 +204,26 @@ public class Elevator implements Runnable {
         return;
     }
 
+    public synchronized int getTargetFloor() {
+        return targetFloorQueue.front();
+    }
+
+    public synchronized boolean isRunning() {
+        return running;
+    }
+
+    public synchronized double getAltitude() {
+        return altitude;
+    }
+
+    public double getFps() {
+        return fps;
+    }
+
+    public double getHeightBetweenFloors() {
+        return heightBetweenFloors;
+    }
+
     public String getStatus() {
         return elevatorID + " " + direction.name() + " " + door.getDoorStatus().name();
     }

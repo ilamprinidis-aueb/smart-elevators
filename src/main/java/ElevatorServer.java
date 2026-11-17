@@ -22,17 +22,20 @@ public class ElevatorServer {
     public void start() throws IOException {
         server = HttpServer.create(new InetSocketAddress(port), 0);
         
-        String contextPath = "/api/v1/elevators/" + elevatorId + "/stops";
+        String basePath = "/api/v1/elevators/" + elevatorId;
+        String statusPath = basePath + "/status";
+        String stopsPath = basePath + "/stops";
 
         HttpHandler commandHandler = new HttpHandler() {
             @Override
             public void handle(HttpExchange exchange) throws IOException {
+                String path = exchange.getRequestURI().getPath();
                 String method = exchange.getRequestMethod();
                 String responseBody = "";
                 int statusCode = 200;
 
-                if ("GET".equalsIgnoreCase(method)) {
-                    // GET: Επιστρέφει το status του ανελκυστήρα σε μορφή JSON
+                if ("GET".equalsIgnoreCase(method) && path.endsWith("/status")) {
+                    // GET: Returns the elevator status in JSON format
                     responseBody = String.format(
                         "{\n  \"elevatorId\": \"%s\",\n  \"currentFloor\": %d,\n  \"status\": \"%s\"\n}",
                         elevatorId,
@@ -41,19 +44,19 @@ public class ElevatorServer {
                     );
                     statusCode = 200;
 
-                } else if ("POST".equalsIgnoreCase(method)) {
-                    // POST: Διαβάζει το JSON body και προσθέτει τον στόχο
+                } else if ("POST".equalsIgnoreCase(method) && path.endsWith("/stops")) {
+                    // POST: Reads the JSON body and adds the target
                     String requestBody = new String(
                         exchange.getRequestBody().readAllBytes(),
                         StandardCharsets.UTF_8
                     );
 
                     try {
-                        // Εξαγωγή του ορόφου μέσω της ξεχωριστής μεθόδου
+                        // Extracting the floor via the separate method
                         int targetFloor = extractFloorFromJson(requestBody);
                         
-                        // Εκτέλεση της εντολής στον ανελκυστήρα 
-                        // (Αν η μέθοδος σου λέγεται setTargetFloor ή addStop, άλλαξέ το ανάλογα)
+                        // Execution of the command on the elevator 
+                        // (If your method is called setTargetFloor or addStop, change it accordingly)
                         elevator.setTargetFloor(targetFloor); 
 
                         responseBody = String.format(
@@ -82,23 +85,24 @@ public class ElevatorServer {
             }
         };
 
-        server.createContext(contextPath, commandHandler);
+        server.createContext(basePath, commandHandler);
         server.setExecutor(null); 
         server.start();
         
-        System.out.println("ElevatorServer [" + elevatorId + "] is listening on port " + port + 
-                           " at endpoint http://localhost:" + port + contextPath);
+        System.out.println("ElevatorServer [" + elevatorId + "] is listening on port " + port);
+        System.out.println(" -> GET  status: http://localhost:" + port + statusPath);
+        System.out.println(" -> POST stops:  http://localhost:" + port + stopsPath);
     }
 
     /**
-     * Βοηθητική μέθοδος για την εξαγωγή του targetFloor από το JSON string 
-     * χωρίς τη χρήση βαριών εξωτερικών βιβλιοθηκών.
+     * Helper method to extract targetFloor from the JSON string 
+     * without using heavy external libraries.
      */
     private int extractFloorFromJson(String json) {
-        // Καθαρισμός κενών χαρακτήρων
+        // Whitespace cleaning
         String cleaned = json.replaceAll("\\s+", "");
         
-        // Αναζήτηση του κλειδιού "targetFloor"
+        // Searching for the "targetFloor" key
         String key = "\"targetFloor\":";
         int keyIndex = cleaned.indexOf(key);
         
@@ -109,9 +113,9 @@ public class ElevatorServer {
         int startIndex = keyIndex + key.length();
         int endIndex = startIndex;
         
-        // Εντοπισμός του τέλους της τιμής (μέχρι κόμμα ή κλειστό άγκιστρο)
+        // Identifying the end of the value (until comma or closing brace)
         while (endIndex < cleaned.length() && 
-               Character.isDigit(cleaned.charAt(endIndex))) {
+                Character.isDigit(cleaned.charAt(endIndex))) {
             endIndex++;
         }
         

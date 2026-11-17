@@ -26,7 +26,6 @@ public class Queue<T> {
     //If queue was full then it would throw an exception
     //The same goes with first variable
 
-    @SuppressWarnings("unchecked")
     public Queue() { 
         this(STANDARD_MAX_N);
         //if the MAX_N is not specified then the program calls the constructor with STANDARD_MAX_N
