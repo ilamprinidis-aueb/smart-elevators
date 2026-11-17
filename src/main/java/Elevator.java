@@ -137,7 +137,7 @@ public class Elevator implements Runnable {
 
     public void moveTowards(int dir) { //if dir == -1 then it moves downwards, if it is 1 it moves upwards
         altitude += motor.getSpeed() / fps * dir;
-        if(Math.abs(altitude - floor*heightBetweenFloors) > heightBetweenFloors) {
+        if(Math.abs(altitude - floor*heightBetweenFloors) >= heightBetweenFloors) {
             floor += dir;
         }
         try {
