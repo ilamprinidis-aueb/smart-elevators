@@ -1,6 +1,8 @@
 import elevatorelements.*;
 import datastructures.*;
 
+import java.io.IOException;
+
 public class Elevator implements Runnable {
 
     public static enum Direction {
@@ -19,7 +21,7 @@ public class Elevator implements Runnable {
     public static int index; //the index of the next Elevator
     public static int oneSecond = 1000; //.sleep(1000) is equal to one second
     private static double heightBetweenFloors; //meters
-    private static double fps; //how many times the elevator will change position in 1 second
+    private static double fps; //how many times the elevator will change position in 1 second 
     private static int firstLetterCode; //in order to convert index(int) to ID(char) I need the ascii code of the letter 'a'
 
     private Cage cage;
@@ -34,6 +36,8 @@ public class Elevator implements Runnable {
     private volatile OperatingState operatingState;
 
     private boolean running = true;
+
+    private ElevatorServer server;
 
     static {
         index = 0;
@@ -51,10 +55,18 @@ public class Elevator implements Runnable {
         targetFloor = Integer.MAX_VALUE;
     }
 
-    public Elevator(double width, double length, double height, double speed) {
+    public Elevator(double width, double length, double height, double speed, int port) {
         cage = new Cage(width, length, height);
         motor = new Motor(speed);
         door = new Door();
+        server = new ElevatorServer(this, port, elevatorID);
+        try{
+            server.start();
+        } catch (IOException e) {
+            System.out.println("Elevator Server interrupted, ID: " + elevatorID);
+        }
+
+        new Thread(this).start();
     }
 
     @Override
@@ -95,8 +107,8 @@ public class Elevator implements Runnable {
                 break;
             case IDLE:
                 try {
-                    Thread.sleep(oneSecond / 10);
-                    //if the elevator is IDLE it sleeps for 1/10 of a second.
+                    Thread.sleep(oneSecond / 10); 
+                    //if the elevator is IDLE it sleeps for 1/10 of a second. 
                     // This prevents the CPU from checking millions of times per second if a new target floor was added
                     //Now it only checks 10 times per second
                 } catch (InterruptedException e) {
@@ -111,7 +123,7 @@ public class Elevator implements Runnable {
     private void checkTargetFloor() {
         //if currently there is no target floor but there are target floors in the queue
         //then the target floor becomes the front of the queue and removes this floor from the queue
-        if(targetFloor == Integer.MAX_VALUE && !targetFloorQueue.empty()) {
+        if(targetFloor == Integer.MAX_VALUE && !targetFloorQueue.empty()) { 
             targetFloor = targetFloorQueue.front();
             targetFloorQueue.pop();
             if(targetFloor > floor) { //choose Direction
@@ -129,7 +141,7 @@ public class Elevator implements Runnable {
             floor += dir;
         }
         try {
-            Thread.sleep((long) (oneSecond / fps));
+            Thread.sleep((long) (oneSecond / fps)); 
             //if the elevator moves 4 times in one second and its speed is 2m/s then
             //the Thread should sleep for one second / 4 each time
             //and the elevator should move 2 / 4 each time
@@ -170,14 +182,6 @@ public class Elevator implements Runnable {
         return floor;
     }
 
-    public int getTargetFloor(){
-        return targetFloor;
-    }
-
-    public double getAltitude(){
-        return altitude;
-    }
-
     public Direction getDirection() {
         return direction;
     }
@@ -200,8 +204,13 @@ public class Elevator implements Runnable {
         return;
     }
 
+    public String getStatus() {
+        return elevatorID + " " + direction.name() + " " + door.getDoorStatus().name();
+    }
+
     public void stop() {
         running = false;
+        server.stop();
         return;
     }
 }
