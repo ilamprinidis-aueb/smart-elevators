@@ -17,7 +17,7 @@ public class CentralClient {
 
     public CentralClient(String centralBaseUrl) {
         this.centralBaseUrl = centralBaseUrl;
-        // Όριο αναμονής 3 δευτ.
+        // 3 sec timeout
         this.httpClient = HttpClient.newBuilder()
                 .connectTimeout(Duration.ofSeconds(3))
                 .build();
@@ -44,7 +44,7 @@ public class CentralClient {
         if (response.statusCode() == 200) {
             return objectMapper.readValue(response.body(), RideResponseDto.class);
         } else {
-            throw new RuntimeException("Σφάλμα από το CC. HTTP Status: " + response.statusCode());
+            throw new RuntimeException("Error from CC. HTTP Status: " + response.statusCode());
         }
     } 
 
