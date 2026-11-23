@@ -86,4 +86,16 @@ public class TestElevator {
         Thread.sleep(100);
         Assert.assertTrue("failure:problem with DoorClosing", dElevator.getDoorStatus() == DoorStatus.CLOSE);
     }
+    @Test
+    public void testFullTripAndFIFOOrder() throws InterruptedException {
+        //full use test with multiple target floors
+        dElevator.setTargetFloor(3);
+        dElevator.setTargetFloor(2);
+        Thread.sleep(400);
+        Assert.assertTrue("failure:problem with full trip",dElevator.getFloor()==3);
+        Assert.assertEquals("failure: wrong altitude at destination", 3 * dElevator.getHeightBetweenFloors(), dElevator.getAltitude(), 0.01);
+        Thread.sleep(500);
+        Assert.assertTrue("failure:problem with full trip",dElevator.getFloor()==2);
+        Assert.assertEquals("failure: wrong altitude at destination", 2 * dElevator.getHeightBetweenFloors(), dElevator.getAltitude(), 0.01);
+    }
 }
