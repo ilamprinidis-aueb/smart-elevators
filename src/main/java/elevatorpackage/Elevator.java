@@ -4,8 +4,6 @@ import elevatorpackage.elevatorelements.*;
 
 import java.io.IOException;
 
-import java.io.IOException;
-
 public class Elevator implements Runnable {
 
     public static enum Direction {
@@ -207,8 +205,6 @@ public class Elevator implements Runnable {
         return;
     }
 
-<<<<<<< HEAD:src/main/java/Elevator.java
-=======
     public synchronized int getTargetFloor() {
         return targetFloorQueue.front();
     }
@@ -229,7 +225,6 @@ public class Elevator implements Runnable {
         return heightBetweenFloors;
     }
 
->>>>>>> main:src/main/java/elevatorpackage/Elevator.java
     public String getStatus() {
         return elevatorID + " " + direction.name() + " " + door.getDoorStatus().name();
     }
