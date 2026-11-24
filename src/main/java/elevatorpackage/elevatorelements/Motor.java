@@ -1,4 +1,4 @@
-package elevatorelements;
+package elevatorpackage.elevatorelements;
 
 public class Motor {
     public static enum MotorStatus {

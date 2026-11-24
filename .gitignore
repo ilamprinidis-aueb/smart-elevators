@@ -3,3 +3,6 @@ target/
 
 #Vs code configuration
 .vscode/
+
+# Ignore macOS system files
+.DS_Store

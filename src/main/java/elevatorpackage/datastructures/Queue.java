@@ -1,4 +1,4 @@
-package datastructures;
+package elevatorpackage.datastructures;
 
 public class Queue<T> {
     private static final int STANDARD_MAX_N = 1000; //if the MAX_N of queue is not specified
