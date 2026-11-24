@@ -18,7 +18,10 @@ public class DispatchServer {
 
     // This dispatch server communicatew with the elevators through this client
 
-    private DispatchAlgorithm dispatchAlgorithm = new DispatchAlgorithm();
+    private DispatchAlgorithm dispatchAlgorithm;
+    public void setDispatchAlgorithm(DispatchAlgorithm a) {
+        dispatchAlgorithm=a;
+    }
 
     // Incoming JSON request
     public record ElevatorRequest(int sourceFloor, int destinationFloor) {}
@@ -58,10 +61,10 @@ public class DispatchServer {
                         statusCode = 400;
                         responseBody = mapper.writeValueAsString(new ElevatorResponse(400, "none"));
                         System.err.println("Invalid JSON payload: " + e.getMessage());
-                    } catch (Exception e){ //TODO 
+                    } catch (InterruptedException e){ //TODO 
                         statusCode = 400;
                         responseBody = mapper.writeValueAsString(new ElevatorResponse(400, "none"));
-                        System.err.println("Unknown exception: " + e.getMessage());
+                        System.err.println("Elevator server was interrupted, please try again.");
                     }
                 } else {
                     responseBody = mapper.writeValueAsString(new ElevatorResponse(400, "none"));

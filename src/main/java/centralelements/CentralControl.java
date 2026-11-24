@@ -2,22 +2,24 @@ package centralelements ;
 
 import java.io.IOException;
 
+import centralelements.Algorithms.GreedyDispatch;
+
 //Singleton
 public class CentralControl {
     private static final CentralControl instance = new CentralControl();
     private DispatchServer dispatchServer = new DispatchServer(8080);
     private DispatchAlgorithm dispatchAlgorithm = new GreedyDispatch();
-    private ElevatorClient elevatorClient = new ElevatorClient();
-   
-    DispatchServer.setAlgorithm(dispatchAlgorithm);
-    DispatchAlgorithm.setClient(ElelvatorClient);
+    private ElevatorClient elevatorClient = new ElevatorClient();   
+
     
     {
+        dispatchServer.setDispatchAlgorithm(dispatchAlgorithm);
+        dispatchAlgorithm.setElevatorClient(elevatorClient);
         try {
             dispatchServer.start();
         }
         catch (IOException e) {
-            
+            System.out.println(e.getMessage());
         }
     }
 

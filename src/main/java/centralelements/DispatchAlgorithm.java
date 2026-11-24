@@ -1,23 +1,19 @@
 package centralelements;
 
-import java.util.ArrayList;
 
 public abstract class DispatchAlgorithm {
-    private record Request(int from, int to) {};
-    private ArrayList<Request> requestList = new ArrayList<>();
     private ElevatorClient elevatorClient ;
 
     public void setElevatorClient(ElevatorClient ec){
         elevatorClient = ec;
     }
-
-    public String addRequest(int from, int to) {
+    
+    //the Interrupted Exception is thrown by a interrupted elevator server
+    public String addRequest(int from, int to) throws InterruptedException{ 
         String assignee=decider(from, to);
-        elevatorClient.
-        return assignee;
+        elevatorClient.sendRequest(assignee, to);
+        return assignee;        
     }
-
-
 
     protected abstract String decider(int from, int to);
 }

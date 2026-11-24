@@ -5,26 +5,47 @@ import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 
+import java.io.IOException;
 
 /* 
 The elevator Client does the Central Control -> Elevator Control communication.
 It's just a simple command of telling an elevator to go to a target floor.
 */
-public class ElevatorClient {
 
-    public static void sendRequest(int targetFloor) throws Exception{
+
+public class ElevatorClient {
+    // elevator a is 8081, b : 8082 etc... 
+    // XXX
+    public void sendRequest(String elevatorId, int targetFloor) throws InterruptedException {
         HttpClient client = HttpClient.newHttpClient();
 
-        String json = "{  \"targetFloor\":" + "\""+ targetFloor + "\"  }" ;
+        String json = "{ \"targetFloor\":" + "\"" + targetFloor + "\" }";
         System.out.println(json);
-        
-        HttpRequest request = HttpRequest.newBuilder()
-                .uri(URI.create("/api/v1/elevators/a/stops"))
-                .header("Content-Type", "application/json")
-                .POST(HttpRequest.BodyPublishers.ofString(json))
-                .build();
 
-        HttpResponse<String> response = client.send(request, HttpResponse.BodyHandlers.ofString());
-        System.out.println(response.statusCode() + " " + response.body());
+        // XXX
+
+        try {
+            if (elevatorId.length() > 1) {
+                throw new IOException("Not single letter index of elevator");
+            }
+
+            char c = elevatorId.charAt(0);
+            int port = 8081 - 'a' + c; //a listens to 8081, b to 8082 etc...
+            String centralURI = "http://localhost:" + port;
+            
+            HttpRequest request = HttpRequest.newBuilder() 
+                    .uri(URI.create(centralURI + "/api/v1/elevators/" + elevatorId + "/stops"))
+                    .header("Content-Type", "application/json")
+                    .POST(HttpRequest.BodyPublishers.ofString(json))
+                    .build();
+
+            HttpResponse<String> response = client.send(request, HttpResponse.BodyHandlers.ofString());
+            System.out.println(response.statusCode() + " " + response.body());
+
+        }
+        catch (IOException e) {
+            System.out.println(e.getMessage());
+        }
+
     }
 }
