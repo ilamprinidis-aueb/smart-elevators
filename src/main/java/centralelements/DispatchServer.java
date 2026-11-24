@@ -53,11 +53,15 @@ public class DispatchServer {
 
                         ElevatorResponse resObj = new ElevatorResponse(200, elevatorId);
                         responseBody = mapper.writeValueAsString(resObj);
-                    } catch (Exception e) {
+                    } catch (IOException e) { 
                         // Triggers if the client sends malformed JSON or missing/wrong-type fields
                         statusCode = 400;
                         responseBody = mapper.writeValueAsString(new ElevatorResponse(400, "none"));
                         System.err.println("Invalid JSON payload: " + e.getMessage());
+                    } catch (Exception e){ //TODO 
+                        statusCode = 400;
+                        responseBody = mapper.writeValueAsString(new ElevatorResponse(400, "none"));
+                        System.err.println("Unknown exception: " + e.getMessage());
                     }
                 } else {
                     responseBody = mapper.writeValueAsString(new ElevatorResponse(400, "none"));
@@ -74,9 +78,8 @@ public class DispatchServer {
             }
         };
 
-
         server.createContext(contextPath, commandHandler);
-        server.setExecutor(null); 
+        server.setExecutor(null); //default Executor
         server.start();
         
         System.out.println("DispatchServer is listening on port " + port + 

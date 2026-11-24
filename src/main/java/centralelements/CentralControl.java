@@ -34,6 +34,4 @@ public class CentralControl {
     };
     public Status status = Status.OPERATIONAL;
 
-    private int ELEVATOR_NUMBER = 0;
-
 }
