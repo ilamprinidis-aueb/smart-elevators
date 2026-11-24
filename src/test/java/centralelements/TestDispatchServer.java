@@ -17,7 +17,7 @@ public class TestDispatchServer {
     private HttpClient client;
     private final ObjectMapper mapper = new ObjectMapper();
     
-    private static final int TEST_PORT = 8089;
+    private static final int TEST_PORT = 8080;
     private static final String BASE_URL = "http://localhost:" + TEST_PORT;
     private static final String ENDPOINT = BASE_URL + "/api/v1/central/requests";
     private final String validJson = "{\"sourceFloor\":1,\"destinationFloor\":5}";

@@ -32,6 +32,7 @@ public class DispatchServer {
     ObjectMapper mapper = new ObjectMapper(); // Reuse one instance across requests (thread-safe)
 
     public DispatchServer(int port) {
+        System.out.println("Dispatch server deployed!");
         this.port = port;
     }
 
@@ -61,6 +62,7 @@ public class DispatchServer {
                         statusCode = 400;
                         responseBody = mapper.writeValueAsString(new ElevatorResponse(400, "none"));
                         System.err.println("Invalid JSON payload: " + e.getMessage());
+                        System.out.println("Invalid JSON payload: " + e.getMessage());
                     } catch (InterruptedException e){ //TODO 
                         statusCode = 400;
                         responseBody = mapper.writeValueAsString(new ElevatorResponse(400, "none"));

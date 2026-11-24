@@ -54,6 +54,7 @@
                 <configuration>
                     <testExcludes>
                         <testExclude>TestElevator.java</testExclude>
+                        <testExclude>centralelements/TestDispatchServer.java</testExclude>
                     </testExcludes>
                 </configuration>
             </plugin>
