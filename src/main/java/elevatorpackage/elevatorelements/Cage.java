@@ -1,4 +1,4 @@
-package elevatorelements;
+package elevatorpackage.elevatorelements;
 
 public class Cage {
     private double width, length, height; //dimentions

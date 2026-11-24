@@ -1,5 +1,6 @@
-import elevatorelements.*;
-import datastructures.*;
+package elevatorpackage;
+import elevatorpackage.datastructures.*;
+import elevatorpackage.elevatorelements.*;
 
 import java.io.IOException;
 

@@ -2,7 +2,7 @@ package ui.model;
 
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 
-// Για να μην κάνει Crash το πρόγραμμα αγνοούμε άγνωστα στοιχεία (αν υπάρχουν) από το JSON
+// Ignore any unknown fields in the JSON to prevent error
 @JsonIgnoreProperties(ignoreUnknown = true)
-// To record υπάρχει μόνο από την έκδοση 14 της java και μετά (μας γλιτώνει από setters, getters κτλπ)
+// Records were introduced in Java 14 (simpler way to store data without getters, setters, etc.)
 public record RideRequestDto(int sourceFloor, int destinationFloor) {}
