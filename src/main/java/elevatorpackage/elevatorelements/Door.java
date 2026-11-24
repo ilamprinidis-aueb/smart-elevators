@@ -1,4 +1,4 @@
-package elevatorelements;
+package elevatorpackage.elevatorelements;
 
 public class Door {
 

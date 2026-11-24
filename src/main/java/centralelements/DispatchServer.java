@@ -33,7 +33,7 @@ public class DispatchServer {
     }
 
     public void start() throws IOException {
-        HttpServer server = HttpServer.create(new InetSocketAddress(port), 0);
+        server = HttpServer.create(new InetSocketAddress(port), 0);
         
         String contextPath = "/api/v1/central/requests";
 

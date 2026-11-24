@@ -1,5 +1,6 @@
-import elevatorelements.*;
-import datastructures.*;
+package elevatorpackage;
+import elevatorpackage.datastructures.*;
+import elevatorpackage.elevatorelements.*;
 
 import java.io.IOException;
 
@@ -137,7 +138,7 @@ public class Elevator implements Runnable {
 
     public void moveTowards(int dir) { //if dir == -1 then it moves downwards, if it is 1 it moves upwards
         altitude += motor.getSpeed() / fps * dir;
-        if(Math.abs(altitude - floor*heightBetweenFloors) > heightBetweenFloors) {
+        if(Math.abs(altitude - floor*heightBetweenFloors) >= heightBetweenFloors) {
             floor += dir;
         }
         try {
@@ -202,6 +203,26 @@ public class Elevator implements Runnable {
             System.out.println(e);
         }
         return;
+    }
+
+    public synchronized int getTargetFloor() {
+        return targetFloorQueue.front();
+    }
+
+    public synchronized boolean isRunning() {
+        return running;
+    }
+
+    public synchronized double getAltitude() {
+        return altitude;
+    }
+
+    public double getFps() {
+        return fps;
+    }
+
+    public double getHeightBetweenFloors() {
+        return heightBetweenFloors;
     }
 
     public String getStatus() {
