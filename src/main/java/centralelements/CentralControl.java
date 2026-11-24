@@ -6,6 +6,11 @@ import java.io.IOException;
 public class CentralControl {
     private static final CentralControl instance = new CentralControl();
     private DispatchServer dispatchServer = new DispatchServer(8080);
+    private DispatchAlgorithm dispatchAlgorithm = new GreedyDispatch();
+    private ElevatorClient elevatorClient = new ElevatorClient();
+   
+    DispatchServer.setAlgorithm(dispatchAlgorithm);
+    DispatchAlgorithm.setClient(ElelvatorClient);
     
     {
         try {
