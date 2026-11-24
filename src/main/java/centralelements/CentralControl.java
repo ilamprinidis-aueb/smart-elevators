@@ -1,10 +1,21 @@
 package centralelements ;
 
+import java.io.IOException;
+
 //Singleton
 public class CentralControl {
     private static final CentralControl instance = new CentralControl();
-    private ElevatorClient elevatorClient = new ElevatorClient();
     private DispatchServer dispatchServer = new DispatchServer(8080);
+    
+    {
+        try {
+            dispatchServer.start();
+        }
+        catch (IOException e) {
+            
+        }
+    }
+
     /** Return the single instance  */
     public static CentralControl getInstance() {
         return instance;
