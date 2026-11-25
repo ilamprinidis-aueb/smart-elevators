@@ -1,4 +1,5 @@
 package centralelements;
+
 import java.io.IOException;
 import java.net.URI;
 import java.net.http.HttpClient;
@@ -12,12 +13,14 @@ import org.junit.Test;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 
+import centralelements.Algorithms.DefaultDispatch;
+
 public class TestDispatchServer {
     private DispatchServer server;
     private HttpClient client;
     private final ObjectMapper mapper = new ObjectMapper();
     
-    private static final int TEST_PORT = 8080;
+    private static final int TEST_PORT = 8086;
     private static final String BASE_URL = "http://localhost:" + TEST_PORT;
     private static final String ENDPOINT = BASE_URL + "/api/v1/central/requests";
     private final String validJson = "{\"sourceFloor\":1,\"destinationFloor\":5}";
@@ -25,7 +28,9 @@ public class TestDispatchServer {
     //A fresh server is started and the client that plays the role of the elavators is created
     @Before
     public void setup() throws IOException {
+        DispatchAlgorithm dispatchAlgorithm = new DefaultDispatch();
         server = new DispatchServer(TEST_PORT);
+        server.setDispatchAlgorithm(dispatchAlgorithm);
         server.start();
         client = HttpClient.newHttpClient();
     }
@@ -36,7 +41,7 @@ public class TestDispatchServer {
     public void tearDown() {
         server.stop();
     }
-    //Helper method tah sends a request and returns the response
+    //Helper method that sends a request and returns the response
     private HttpResponse<String> send(String method, String url, String body) throws Exception {
         HttpRequest.Builder builder = HttpRequest.newBuilder().uri(URI.create(url));
         if (body == null) {

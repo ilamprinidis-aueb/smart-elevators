@@ -54,7 +54,7 @@ public class DispatchServer {
                         ElevatorRequest request = mapper.readValue(is, ElevatorRequest.class);
 
                         String elevatorId = dispatchAlgorithm.addRequest(request.sourceFloor, request.destinationFloor);
-
+                        
                         ElevatorResponse resObj = new ElevatorResponse(200, elevatorId);
                         responseBody = mapper.writeValueAsString(resObj);
                     } catch (IOException e) { 
@@ -62,7 +62,6 @@ public class DispatchServer {
                         statusCode = 400;
                         responseBody = mapper.writeValueAsString(new ElevatorResponse(400, "none"));
                         System.err.println("Invalid JSON payload: " + e.getMessage());
-                        System.out.println("Invalid JSON payload: " + e.getMessage());
                     } catch (InterruptedException e){ //TODO 
                         statusCode = 400;
                         responseBody = mapper.writeValueAsString(new ElevatorResponse(400, "none"));

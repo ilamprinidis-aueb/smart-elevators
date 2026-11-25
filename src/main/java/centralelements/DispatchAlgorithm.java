@@ -11,7 +11,11 @@ public abstract class DispatchAlgorithm {
     //the Interrupted Exception is thrown by a interrupted elevator server
     public String addRequest(int from, int to) throws InterruptedException{ 
         String assignee=decider(from, to);
-        elevatorClient.sendRequest(assignee, to);
+        if (elevatorClient != null) {
+            elevatorClient.sendRequest(assignee, to);
+        } else { //Nullable for tests
+            System.out.println("No elevator client assigned");
+        }
         return assignee;        
     }
 
