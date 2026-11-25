@@ -162,6 +162,7 @@ public class Elevator implements Runnable {
         altitude += motor.getSpeed() / fps * dir;
         if(Math.abs(altitude - floor*heightBetweenFloors) >= heightBetweenFloors) {
             floor += dir;
+            System.out.println("Elevator " + elevatorID + " is in floor " + floor);
         }
         try {
             Thread.sleep((long) (oneSecond / fps)); 
@@ -179,18 +180,23 @@ public class Elevator implements Runnable {
         floor = targetFloor;
         targetFloor = Integer.MAX_VALUE;
         direction = Direction.IDLE;
+        System.out.println("Elevator " + elevatorID + " reached destination floor " + floor);
         openDoors();
     }
 
     private void openDoors() {
         try{
             door.setDoorStatus(Door.DoorStatus.OPENING);
+            System.out.println("Elevator's doors opening");
             Thread.sleep(2*oneSecond);
             door.setDoorStatus(Door.DoorStatus.OPEN);
+            System.out.println("Elevator's doors open");
             Thread.sleep(2*oneSecond);
             door.setDoorStatus(Door.DoorStatus.CLOSING);
+            System.out.println("Elevator's doors closing");
             Thread.sleep(2*oneSecond);
             door.setDoorStatus(Door.DoorStatus.CLOSE);
+            System.out.println("Elevator's doors close");
         } catch(InterruptedException e) {
             System.out.println("Thread interrupted");
             Thread.currentThread().interrupt();
