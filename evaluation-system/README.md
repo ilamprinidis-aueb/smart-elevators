@@ -11,7 +11,7 @@
 
 ```bash
 cd evaluation-system
-mvn test       # 22 tests, πάνω σε ψεύτικους servers και στο σύστημα αναφοράς
+mvn test       # 24 tests, πάνω σε ψεύτικους servers και στο σύστημα αναφοράς
 mvn package    # φτιάχνει το target/evaluation-system.jar
 ```
 

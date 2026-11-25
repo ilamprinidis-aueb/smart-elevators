@@ -31,14 +31,23 @@ public class ScenarioRunner {
     public RunMetrics run(Scenario scenario) throws InterruptedException {
         // 1. Είναι ζωντανός ο CC;
         ApiResult<CentralStatus> status = central.status();
-        if (!status.isOk() || status.body() == null || !"OPERATIONAL".equals(status.body().status())) {
-            throw new IllegalStateException("Ο CC δεν είναι OPERATIONAL: " + status.httpCode() + " " + status.rawBody());
+        if (status.httpCode() == -1) {
+            throw new IllegalStateException("Ο CC δεν απαντά. Τρέχει στη διεύθυνση που δόθηκε στο --cc;");
+        }
+        if (!status.isOk()) {
+            throw new IllegalStateException("Ο CC απάντησε " + status.httpCode() + " στο GET /central/status. "
+                    + "Το σενάριο χρειάζεται τα endpoints /status και /config του spec. "
+                    + "Τρέξε πρώτα τον έλεγχο συμμόρφωσης (χωρίς --mode) για να δεις τι λείπει.");
+        }
+        if (status.body() == null || !"OPERATIONAL".equals(status.body().status())) {
+            throw new IllegalStateException("Ο CC δεν είναι OPERATIONAL (απάντησε: " + status.rawBody() + ")");
         }
 
         // 2. Στήνουμε το κτίριο (κάνει και reset στα metrics του CC).
         ApiResult<?> config = central.configure(scenario.elevators(), scenario.floors());
         if (!config.isOk()) {
-            throw new IllegalStateException("Ο CC απέρριψε το config: " + config.httpCode() + " " + config.rawBody());
+            throw new IllegalStateException("Ο CC απάντησε " + config.httpCode() + " στο PUT /central/config "
+                    + "(" + scenario.elevators() + " ανελκυστήρες, " + scenario.floors() + " όροφοι).");
         }
 
         long start = System.currentTimeMillis();

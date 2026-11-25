@@ -1,6 +1,8 @@
 package evaluation.run;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertTrue;
+import static org.junit.Assert.fail;
 
 import java.time.Duration;
 import java.util.List;
@@ -39,6 +41,35 @@ public class ScenarioRunnerTest {
             assertEquals(1, m.rejectedRequests());
             assertEquals(0, m.unservedPassengers());
             assertEquals(Map.of("A", 3), m.assignmentsPerElevator());
+        }
+    }
+
+    private static final Scenario ONE = new Scenario("one", 1, 10, List.of(new Passenger(1, 0, 0, 5)));
+
+    @Test
+    public void explainsWhenTheCentralSystemIsNotRunning() throws Exception {
+        ScenarioRunner runner = new ScenarioRunner(new CentralApi(new HttpJson(), "http://127.0.0.1:1"),
+                new ElevatorApi(new HttpJson(), Map.of()), 20, Duration.ofSeconds(1));
+        try {
+            runner.run(ONE);
+            fail("έπρεπε να πετάξει IllegalStateException");
+        } catch (IllegalStateException e) {
+            assertTrue(e.getMessage(), e.getMessage().contains("δεν απαντά"));
+        }
+    }
+
+    @Test
+    public void explainsWhenTheCentralSystemHasNoStatusEndpoint() throws Exception {
+        // Ο ψεύτικος ανελκυστήρας δεν έχει /central/status, οπότε απαντά 404, όπως ο σημερινός CC της ομάδας.
+        try (FakeElevator notACentral = new FakeElevator("A")) {
+            ScenarioRunner runner = new ScenarioRunner(new CentralApi(new HttpJson(), notACentral.url()),
+                    new ElevatorApi(new HttpJson(), Map.of()), 20, Duration.ofSeconds(1));
+            try {
+                runner.run(ONE);
+                fail("έπρεπε να πετάξει IllegalStateException");
+            } catch (IllegalStateException e) {
+                assertTrue(e.getMessage(), e.getMessage().contains("404") && e.getMessage().contains("/status"));
+            }
         }
     }
 }

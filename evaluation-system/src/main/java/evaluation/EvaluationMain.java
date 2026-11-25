@@ -53,8 +53,16 @@ public final class EvaluationMain {
             }
             case EVALUATE -> {
                 Scenario scenario = ScenarioReader.read(config.scenarioFile());
-                RunMetrics metrics = new ScenarioRunner(central, elevators, config.pollIntervalMs(), config.timeout())
-                        .run(scenario);
+                RunMetrics metrics;
+                try {
+                    metrics = new ScenarioRunner(central, elevators, config.pollIntervalMs(), config.timeout())
+                            .run(scenario);
+                } catch (IllegalStateException e) {
+                    // Αναμενόμενο πρόβλημα του συστήματος που δοκιμάζουμε: καθαρό μήνυμα, όχι stack trace.
+                    System.err.println("Το σενάριο δεν μπορεί να ξεκινήσει: " + e.getMessage());
+                    System.exit(3);
+                    return;
+                }
                 Report.printMetrics(metrics, System.out);
             }
         }
