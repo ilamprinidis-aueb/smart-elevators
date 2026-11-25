@@ -29,64 +29,68 @@
     </properties>
 
     <build>
-        <plugins>       
-            <!-- added by claude, in order to be able to run Jackson at runtime-->
-            <!-- SLOP START -->
+        <plugins>
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
-                <artifactId>maven-jar-plugin</artifactId>
-                <version>3.3.0</version>
-                <configuration>
-                    <archive>
-                        <manifest>
-<<<<<<< HEAD
-                            <mainClass>elevatorpackage.CreateElevators</mainClass>
-=======
-                            <mainClass>Main</mainClass>
-                            <addClasspath>true</addClasspath> <!-- added slop-->
-                            <classpathPrefix>lib/</classpathPrefix> <!-- added slop-->
->>>>>>> eb92249ce66684d5e1f7a34e21e9a20c8092f22f
-                        </manifest>
-                    </archive>
-                </configuration>
-            </plugin>
-
-<<<<<<< HEAD
-=======
-            <plugin>
-                <groupId>org.apache.maven.plugins</groupId>
-                <artifactId>maven-dependency-plugin</artifactId>
-                <version>3.6.1</version>
+                <artifactId>maven-shade-plugin</artifactId>
+                <version>3.6.0</version>
                 <executions>
+                    <!-- 1. Floor UI JAR -->
                     <execution>
-                        <id>copy-deps</id>
+                        <id>build-floor-ui</id>
                         <phase>package</phase>
-                        <goals><goal>copy-dependencies</goal></goals>
+                        <goals>
+                            <goal>shade</goal>
+                        </goals>
                         <configuration>
-                            <outputDirectory>${project.build.directory}/lib</outputDirectory>
-                            <includeScope>runtime</includeScope>
+                            <finalName>floor-ui</finalName>
+                            <shadedArtifactAttached>false</shadedArtifactAttached>
+                            <transformers>
+                                <transformer implementation="org.apache.maven.plugins.shade.resource.ManifestResourceTransformer">
+                                    <mainClass>ui.FloorUiMain</mainClass>
+                                </transformer>
+                            </transformers>
+                        </configuration>
+                    </execution>
+
+                    <!-- 2. Elevator JAR -->
+                    <execution>
+                        <id>build-elevator</id>
+                        <phase>package</phase>
+                        <goals>
+                            <goal>shade</goal>
+                        </goals>
+                        <configuration>
+                            <finalName>elevator</finalName>
+                            <shadedArtifactAttached>false</shadedArtifactAttached>
+                            <transformers>
+                                <transformer implementation="org.apache.maven.plugins.shade.resource.ManifestResourceTransformer">
+                                    <mainClass>elevatorpackage.Elevator</mainClass>
+                                </transformer>
+                            </transformers>
+                        </configuration>
+                    </execution>
+
+                    <!-- 3. Central Control JAR -->
+                    <execution>
+                        <id>build-central-control</id>
+                        <phase>package</phase>
+                        <goals>
+                            <goal>shade</goal>
+                        </goals>
+                        <configuration>
+                            <finalName>central-control</finalName>
+                            <shadedArtifactAttached>false</shadedArtifactAttached>
+                            <transformers>
+                                <transformer implementation="org.apache.maven.plugins.shade.resource.ManifestResourceTransformer">
+                                    <mainClass>centralelements.CentralControl</mainClass>
+                                </transformer>
+                            </transformers>
                         </configuration>
                     </execution>
                 </executions>
             </plugin>
-            <!-- SLOP END -->
 
-
-            <!-- ΠΡΟΣΩΡΙΝΟ: το TestElevator.java δεν μεταγλωττίζεται (βλ. docs/testing-log.md),
-                 οπότε το εξαιρούμε από τη μεταγλώττιση για να τρέχουν τα υπόλοιπα tests.
-                 Όταν διορθωθεί, σβήνουμε όλο αυτό το <plugin>. -->
-            <plugin>
-                <groupId>org.apache.maven.plugins</groupId>
-                <artifactId>maven-compiler-plugin</artifactId>
-                <version>3.16.0</version>
-                <configuration>
-                    <testExcludes>
-                        <testExclude>TestElevator.java</testExclude>
-                    </testExcludes>
-                </configuration>
-            </plugin>
-
->>>>>>> eb92249ce66684d5e1f7a34e21e9a20c8092f22f
             <!-- Plugin εκτέλεσης των unit tests -->
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
