@@ -12,7 +12,7 @@ public abstract class DispatchAlgorithm {
     public String addRequest(int from, int to) throws InterruptedException{ 
         String assignee=decider(from, to);
         if (elevatorClient != null) {
-            elevatorClient.sendRequest(assignee, to);
+            elevatorClient.sendRequest(assignee, from, to);
         } else { //Nullable for tests
             System.out.println("No elevator client assigned");
         }

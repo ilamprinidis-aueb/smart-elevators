@@ -16,9 +16,8 @@ public class TestElevator {
     @Before
     public void setup() {
         // Reset static index so IDs always start from 'A', and speed up time for faster tests
-        Elevator.index = 0;
         Elevator.oneSecond = 50;
-        dElevator = new Elevator(StandardWidth, StandardLength, SandardHeight, StandardSpeed, 8080);
+        dElevator = new Elevator(StandardWidth, StandardLength, SandardHeight, StandardSpeed, 'A');
     }
 
     @After
@@ -35,8 +34,8 @@ public class TestElevator {
         Assert.assertTrue("failure:starting direction not right", dElevator.getDirection() == Elevator.Direction.IDLE);
         Assert.assertTrue("failure:starting operating state not right", dElevator.getOperatingState() == Elevator.OperatingState.NORMAL);
 
-        Elevator d2Elevator = new Elevator(StandardWidth, StandardLength, SandardHeight, StandardSpeed, 8081);
-        Elevator d3Elevator = new Elevator(StandardWidth, StandardLength, SandardHeight, StandardSpeed, 8082);
+        Elevator d2Elevator = new Elevator(StandardWidth, StandardLength, SandardHeight, StandardSpeed, 'B');
+        Elevator d3Elevator = new Elevator(StandardWidth, StandardLength, SandardHeight, StandardSpeed, 'C');
 
         Assert.assertTrue("failure:not right ID", dElevator.getElevatorID() == 'A');
         Assert.assertTrue("failure:not right ID", d2Elevator.getElevatorID() == 'B');

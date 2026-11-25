@@ -25,6 +25,10 @@ public class CentralControl {
         }
     }
 
+    public static void main(String[] args) {
+        CentralControl.getInstance();
+    }
+
     /** Return the single instance  */
     public static CentralControl getInstance() {
         return instance;

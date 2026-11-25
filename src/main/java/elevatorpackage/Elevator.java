@@ -19,11 +19,10 @@ public class Elevator implements Runnable {
         OVERLOADED
     };
 
-    public static int index; //the index of the next Elevator
-    public static int oneSecond = 1000; //.sleep(1000) is equal to one second
+    public static int oneSecond; //.sleep(1000) is equal to one second
     private static double heightBetweenFloors; //meters
     private static double fps; //how many times the elevator will change position in 1 second 
-    private static int firstLetterCode; //in order to convert index(int) to ID(char) I need the ascii code of the letter 'a'
+    public static int firstLetterCode; //the ascii code of 'A'
 
     private Cage cage;
     private Motor motor;
@@ -42,14 +41,13 @@ public class Elevator implements Runnable {
     private ElevatorServer server;
 
     static {
-        index = 0;
-        firstLetterCode = 65;
+        oneSecond = 1000;
         heightBetweenFloors = 3;
         fps = 4;
+        firstLetterCode = 65;
     }
 
     {
-        elevatorID = (char) (firstLetterCode + index++);
         floor = 0;
         altitude = 0;
         direction = Direction.IDLE;
@@ -58,7 +56,17 @@ public class Elevator implements Runnable {
         pickingUp = false;
     }
 
-    public Elevator(double width, double length, double height, double speed, int port) {
+    public static void main(String[] args) {
+        Elevator myElevator = new Elevator(Double.parseDouble(args[0]), 
+                                        Double.parseDouble(args[1]), 
+                                        Double.parseDouble(args[2]), 
+                                        Double.parseDouble(args[3]), 
+                                        args[4].charAt(0));
+    }
+
+    public Elevator(double width, double length, double height, double speed, char elevatorId) {
+        this.elevatorID = elevatorId;
+        int port = 8081 + (int)elevatorId - firstLetterCode;
         cage = new Cage(width, length, height);
         motor = new Motor(speed);
         door = new Door();

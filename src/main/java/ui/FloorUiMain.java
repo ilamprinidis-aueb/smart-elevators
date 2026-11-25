@@ -45,6 +45,7 @@ public class FloorUiMain {
                 System.out.println("Please enter a valid floor number.");
             } catch (Exception e) {
                 System.out.println("Error: " + e.getMessage());
+                e.printStackTrace();
             }
         }
 
