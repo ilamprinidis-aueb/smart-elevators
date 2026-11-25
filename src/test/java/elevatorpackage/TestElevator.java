@@ -24,6 +24,7 @@ public class TestElevator {
     @After
     public void setdown() {
         // Stop the elevator thread and free the port after each test
+        Elevator.oneSecond=1000;
         dElevator.stop();
     }
 
@@ -96,5 +97,10 @@ public class TestElevator {
         Thread.sleep(500);
         Assert.assertTrue("failure:problem with full trip",dElevator.getFloor()==2);
         Assert.assertEquals("failure: wrong altitude at destination", 2 * Elevator.getHeightBetweenFloors(), dElevator.getAltitude(), 0.01);
+    }
+    @Test
+    public void testStopTerminatesElevatorCleanly() throws InterruptedException{
+        dElevator.stop();
+        Assert.assertFalse(dElevator.isRunning());
     }
 }
