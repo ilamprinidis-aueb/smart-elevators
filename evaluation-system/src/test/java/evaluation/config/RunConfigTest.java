@@ -1,0 +1,45 @@
+package evaluation.config;
+
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertNull;
+
+import java.nio.file.Path;
+
+import org.junit.Test;
+
+public class RunConfigTest {
+
+    @Test
+    public void readsAllOptions() {
+        RunConfig c = RunConfig.parse(new String[] {
+                "--cc", "http://localhost:8080/",
+                "--elevators", "A=http://localhost:8081,B=http://localhost:8082",
+                "--mode", "evaluate",
+                "--scenario", "scenarios/up-peak-small.csv",
+                "--poll", "250" });
+
+        assertEquals("http://localhost:8080", c.ccUrl()); // η τελική κάθετος αφαιρείται
+        assertEquals("http://localhost:8082", c.elevatorUrls().get("B"));
+        assertEquals(Mode.EVALUATE, c.mode());
+        assertEquals(Path.of("scenarios/up-peak-small.csv"), c.scenarioFile());
+        assertEquals(250, c.pollIntervalMs());
+    }
+
+    @Test
+    public void conformanceIsTheDefaultMode() {
+        RunConfig c = RunConfig.parse(new String[] { "--cc", "http://localhost:8080" });
+
+        assertEquals(Mode.CONFORMANCE, c.mode());
+        assertNull(c.scenarioFile());
+    }
+
+    @Test(expected = IllegalArgumentException.class)
+    public void ccIsRequired() {
+        RunConfig.parse(new String[] { "--mode", "conformance" });
+    }
+
+    @Test(expected = IllegalArgumentException.class)
+    public void evaluateNeedsAScenario() {
+        RunConfig.parse(new String[] { "--cc", "http://localhost:8080", "--mode", "evaluate" });
+    }
+}

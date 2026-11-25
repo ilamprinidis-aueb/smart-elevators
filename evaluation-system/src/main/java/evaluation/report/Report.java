@@ -1,0 +1,45 @@
+package evaluation.report;
+
+import java.io.PrintStream;
+import java.util.List;
+import java.util.Locale;
+
+import evaluation.conformance.CheckResult;
+import evaluation.metrics.RunMetrics;
+
+/** Τυπώνει τα αποτελέσματα σε ευανάγνωστη μορφή. */
+public final class Report {
+
+    private Report() {
+    }
+
+    public static void printChecks(List<CheckResult> results, PrintStream out) {
+        out.println("TS · έλεγχος συμμόρφωσης με το api-specification.md");
+        for (CheckResult r : results) {
+            out.printf("  %-6s %-4s %s%s%n", r.id(), r.passed() ? "OK" : "FAIL", r.description(),
+                    r.passed() ? "" : "  → " + r.message());
+        }
+        long passed = results.stream().filter(CheckResult::passed).count();
+        out.printf("%d/%d έλεγχοι πέρασαν%n", passed, results.size());
+    }
+
+    public static void printMetrics(RunMetrics m, PrintStream out) {
+        out.println("TS · σενάριο " + m.scenario());
+        out.printf(Locale.ROOT, "  επιβάτες                 %d%n", m.passengers());
+        out.printf(Locale.ROOT, "  απορρίφθηκαν από τον CC  %d%n", m.rejectedRequests());
+        out.printf(Locale.ROOT, "  δεν εξυπηρετήθηκαν       %d%n", m.unservedPassengers());
+        out.printf(Locale.ROOT, "  μέση αναμονή             %.1f s%n", m.averageWaitSeconds());
+        out.printf(Locale.ROOT, "  μέγιστη αναμονή          %.1f s%n", m.maxWaitSeconds());
+        out.printf(Locale.ROOT, "  μέση διαδρομή            %.1f s%n", m.averageJourneySeconds());
+        out.printf(Locale.ROOT, "  μέσος χρόνος απόκρισης   %.0f ms%n", m.averageApiLatencyMs());
+        out.println("  ανά ανελκυστήρα          " + m.assignmentsPerElevator());
+        if (m.reportedByCentral() != null) {
+            var c = m.reportedByCentral();
+            out.printf("  CC λέει: αναμονή %d s (max %d s), διαδρομή %d s, απορρίψεις %d%n",
+                    c.averageWaitTimeSeconds(), c.maxWaitTimeSeconds(),
+                    c.averageJourneyTimeSeconds(), c.overloadedRejections());
+        } else {
+            out.println("  CC: δεν έδωσε metrics");
+        }
+    }
+}
