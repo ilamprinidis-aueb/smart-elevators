@@ -29,14 +29,15 @@ public class Elevator implements Runnable {
     private Motor motor;
     private Door door;
     private char elevatorID;
-    private Queue<Integer> targetFloorQueue = new Queue<>();
+    private Queue<Pair<Integer, Integer>> targetFloorQueue = new Queue<>();
     private volatile int floor; //last floor the elevator was
     private volatile double altitude; //meters
     private volatile int targetFloor; //-1 means there is no target floor
     private volatile Direction direction;
     private volatile OperatingState operatingState;
+    private volatile boolean pickingUp; 
 
-    private boolean running = true;
+    private volatile boolean running = true;
 
     private ElevatorServer server;
 
@@ -54,6 +55,7 @@ public class Elevator implements Runnable {
         direction = Direction.IDLE;
         operatingState = OperatingState.NORMAL;
         targetFloor = Integer.MAX_VALUE;
+        pickingUp = false;
     }
 
     public Elevator(double width, double length, double height, double speed, int port) {
@@ -125,13 +127,25 @@ public class Elevator implements Runnable {
         //if currently there is no target floor but there are target floors in the queue
         //then the target floor becomes the front of the queue and removes this floor from the queue
         if(targetFloor == Integer.MAX_VALUE && !targetFloorQueue.empty()) { 
-            targetFloor = targetFloorQueue.front();
-            targetFloorQueue.pop();
+            if(pickingUp == false) {
+                targetFloor = targetFloorQueue.front().first;
+                pickingUp = true;
+            }
+            else {
+                targetFloor = targetFloorQueue.front().second;
+                targetFloorQueue.pop();
+                pickingUp = false;
+            }
+
             if(targetFloor > floor) { //choose Direction
                 direction = Direction.UP;
             }
-            else {
+            else if(targetFloor < floor) {
                 direction = Direction.DOWN;
+            }
+            else { //the target floor is the current floor
+                direction = Direction.IDLE;
+                targetFloor = Integer.MAX_VALUE;
             }
         }
     }
@@ -195,9 +209,9 @@ public class Elevator implements Runnable {
         return door.getDoorStatus();
     }
 
-    public synchronized void setTargetFloor(int targetFloor) {
+    public synchronized void addTargetFloor(int fromFloor, int targetFloor) {
         try {
-            targetFloorQueue.push(targetFloor);
+            targetFloorQueue.push(new Pair<>(fromFloor, targetFloor));
         }
         catch (IllegalStateException e) {
             System.out.println(e);
@@ -206,7 +220,7 @@ public class Elevator implements Runnable {
     }
 
     public synchronized int getTargetFloor() {
-        return targetFloorQueue.front();
+        return targetFloor;
     }
 
     public synchronized boolean isRunning() {
@@ -217,11 +231,11 @@ public class Elevator implements Runnable {
         return altitude;
     }
 
-    public double getFps() {
+    public static double getFps() {
         return fps;
     }
 
-    public double getHeightBetweenFloors() {
+    public static double getHeightBetweenFloors() {
         return heightBetweenFloors;
     }
 

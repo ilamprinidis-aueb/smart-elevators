@@ -38,23 +38,9 @@
                 <configuration>
                     <archive>
                         <manifest>
-                            <mainClass>Main</mainClass>
+                            <mainClass>elevatorpackage.CreateElevators</mainClass>
                         </manifest>
                     </archive>
-                </configuration>
-            </plugin>
-
-            <!-- ΠΡΟΣΩΡΙΝΟ: το TestElevator.java δεν μεταγλωττίζεται (βλ. docs/testing-log.md),
-                 οπότε το εξαιρούμε από τη μεταγλώττιση για να τρέχουν τα υπόλοιπα tests.
-                 Όταν διορθωθεί, σβήνουμε όλο αυτό το <plugin>. -->
-            <plugin>
-                <groupId>org.apache.maven.plugins</groupId>
-                <artifactId>maven-compiler-plugin</artifactId>
-                <version>3.16.0</version>
-                <configuration>
-                    <testExcludes>
-                        <testExclude>TestElevator.java</testExclude>
-                    </testExcludes>
                 </configuration>
             </plugin>
 

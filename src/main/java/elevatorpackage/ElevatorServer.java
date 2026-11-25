@@ -1,18 +1,37 @@
 package elevatorpackage;
+
 import com.sun.net.httpserver.HttpHandler;
 import com.sun.net.httpserver.HttpServer;
 import com.sun.net.httpserver.HttpExchange;
 
 import java.io.IOException;
+import java.io.InputStream;
 import java.io.OutputStream;
 import java.net.InetSocketAddress;
 import java.nio.charset.StandardCharsets;
+
+import com.fasterxml.jackson.databind.ObjectMapper;
 
 public class ElevatorServer {
     private final int port;
     private final Elevator elevator;
     private final String elevatorId;
     private HttpServer server;
+
+    // Incoming JSON request
+    public record ElevatorRequest(int sourceFloor, int destinationFloor) {}
+
+    // Outgoing JSON response for GET /status
+    public record ElevatorStatusResponse(
+        String elevatorId,
+        String operatingState,
+        int currentFloor,
+        String direction,
+        String doorState
+    ) {}
+
+    // Inside your server setup method:
+    ObjectMapper mapper = new ObjectMapper(); // Reuse one instance across requests (thread-safe)
 
     public ElevatorServer(Elevator elevator, int port, char idChar) {
         this.port = port;
@@ -37,42 +56,38 @@ public class ElevatorServer {
 
                 if ("GET".equalsIgnoreCase(method) && path.endsWith("/status")) {
                     // GET: Returns the elevator status in JSON format
-                    responseBody = String.format(
-                        "{\n  \"elevatorId\": \"%s\",\n  \"currentFloor\": %d,\n  \"status\": \"%s\"\n}",
+                    ElevatorStatusResponse statusResponse = new ElevatorStatusResponse(
                         elevatorId,
+                        elevator.getOperatingState().name(),
                         elevator.getFloor(),
-                        elevator.getStatus()
+                        elevator.getDirection().name(),
+                        elevator.getDoorStatus().name()
                     );
+                    responseBody = mapper.writerWithDefaultPrettyPrinter()
+                                       .writeValueAsString(statusResponse);
                     statusCode = 200;
 
                 } else if ("POST".equalsIgnoreCase(method) && path.endsWith("/stops")) {
                     // POST: Reads the JSON body and adds the target
-                    String requestBody = new String(
-                        exchange.getRequestBody().readAllBytes(),
-                        StandardCharsets.UTF_8
-                    );
+                    try (InputStream is = exchange.getRequestBody()) {
+                        ElevatorRequest request = mapper.readValue(is, ElevatorRequest.class);
+                        elevator.addTargetFloor(request.sourceFloor(), request.destinationFloor());
 
-                    try {
-                        // Extracting the floor via the separate method
-                        int targetFloor = extractFloorFromJson(requestBody);
-                        
-                        // Execution of the command on the elevator 
-                        // (If your method is called setTargetFloor or addStop, change it accordingly)
-                        elevator.setTargetFloor(targetFloor); 
-
-                        responseBody = String.format(
-                            "{\n  \"status\": \"SUCCESS\",\n  \"message\": \"Target floor %d added successfully\"\n}",
-                            targetFloor
-                        );
-                        statusCode = 201; // Created
+                        statusCode = 200;
+                        responseBody = mapper.writeValueAsString(200);
+                    } catch (IOException e) {
+                        statusCode = 400;
+                        responseBody = mapper.writeValueAsString(statusCode);
+                        System.err.println("Invalid JSON payload: " + e.getMessage());
                     } catch (Exception e) {
-                        responseBody = "{\n  \"status\": \"ERROR\",\n  \"message\": \"Invalid JSON or targetFloor format\"\n}";
-                        statusCode = 400; // Bad Request
+                        statusCode = 500;
+                        responseBody = mapper.writeValueAsString(statusCode);
+                        System.err.println("Unknown exception: " + e.getMessage());
                     }
-
                 } else {
-                    responseBody = "{\n  \"error\": \"Method Not Allowed\"\n}";
                     statusCode = 405;
+                    responseBody = mapper.writeValueAsString(statusCode);
+                    System.err.println("Method Not Allowed");
                 }
 
                 byte[] response = responseBody.getBytes(StandardCharsets.UTF_8);
@@ -93,35 +108,6 @@ public class ElevatorServer {
         System.out.println("ElevatorServer [" + elevatorId + "] is listening on port " + port);
         System.out.println(" -> GET  status: http://localhost:" + port + statusPath);
         System.out.println(" -> POST stops:  http://localhost:" + port + stopsPath);
-    }
-
-    /**
-     * Helper method to extract targetFloor from the JSON string 
-     * without using heavy external libraries.
-     */
-    private int extractFloorFromJson(String json) {
-        // Whitespace cleaning
-        String cleaned = json.replaceAll("\\s+", "");
-        
-        // Searching for the "targetFloor" key
-        String key = "\"targetFloor\":";
-        int keyIndex = cleaned.indexOf(key);
-        
-        if (keyIndex == -1) {
-            throw new IllegalArgumentException("Key 'targetFloor' not found in JSON");
-        }
-        
-        int startIndex = keyIndex + key.length();
-        int endIndex = startIndex;
-        
-        // Identifying the end of the value (until comma or closing brace)
-        while (endIndex < cleaned.length() && 
-                Character.isDigit(cleaned.charAt(endIndex))) {
-            endIndex++;
-        }
-        
-        String floorStr = cleaned.substring(startIndex, endIndex);
-        return Integer.parseInt(floorStr);
     }
 
     public void stop() {
