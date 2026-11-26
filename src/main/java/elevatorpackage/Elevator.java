@@ -40,6 +40,7 @@ public class Elevator implements Runnable {
     private volatile boolean running = true;
 
     private ElevatorServer server;
+    private CentralClient client;
 
     static {
         oneSecond = 1000;
@@ -78,8 +79,16 @@ public class Elevator implements Runnable {
         } catch (IOException e) {
             System.out.println("Elevator Server interrupted, ID: " + elevatorID);
         }
-
         new Thread(this).start();
+
+        client = new CentralClient();
+
+        // Register στην εκκίνηση
+        try {
+            client.registerElevator(String.valueOf(elevatorId).toLowerCase());
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        }
     }
 
     @Override

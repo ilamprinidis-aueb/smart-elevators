@@ -50,7 +50,7 @@ public class TestElevator {
     @Test
     public void testMoveUpDown() {
         // Test manual movement step-by-step (up to floor 1 and back down to 0)
-        int moves = (int) (dElevator.getHeightBetweenFloors() / dElevator.getSpeed() + 1) * dElevator.getFps();
+        int moves = (int) (Elevator.getHeightBetweenFloors() / dElevator.getSpeed() + 1) * Elevator.getFps();
         for (int i = 0; i < moves; i++) {
             dElevator.moveTowards(1);
         }

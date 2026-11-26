@@ -54,4 +54,23 @@ public class ElevatorClient {
             System.out.println(e.getMessage());
         }
     }
+
+    public boolean isAlive(String elevatorId) {
+    HttpClient client = HttpClient.newHttpClient();
+    try {
+        char c = elevatorId.charAt(0);
+        int port = 8081 - 'a' + c;
+        String elevatorURI = "http://localhost:" + port;
+
+        HttpRequest request = HttpRequest.newBuilder()
+                .uri(URI.create(elevatorURI + "/api/v1/elevators/" + elevatorId + "/status"))
+                .GET()
+                .build();
+
+        HttpResponse<String> response = client.send(request, HttpResponse.BodyHandlers.ofString());
+        return response.statusCode() == 200;
+    } catch (Exception e) {
+        return false;
+    }
+}
 }
