@@ -100,10 +100,13 @@ public class Elevator implements Runnable {
                     move();
                     break;
                 case EMERGENCY_STOP:
+                    Thread.sleep(100);
                     break;
                 case FIRE_ALARM:
+                    Thread.sleep(100);
                     break;
                 case OVERLOADED:
+                    Thread.sleep(100);
                     break;
             }
         }
