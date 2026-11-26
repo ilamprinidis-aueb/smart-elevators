@@ -241,7 +241,7 @@ public class Elevator implements Runnable {
         return operatingState;
     }
 
-    public void setOperartingState(OperatingState operatingState){
+    public void setOperatingState(OperatingState operatingState){
         this.operatingState=operatingState;
     }
 
