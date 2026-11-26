@@ -21,7 +21,7 @@ public class Elevator implements Runnable {
 
     public static int oneSecond; //.sleep(1000) is equal to one second
     private static double heightBetweenFloors; //meters
-    private static double fps; //how many times the elevator will change position in 1 second 
+    private static double fps; //how many times the elevator will change position in 1 second
     public static int firstLetterCode; //the ascii code of 'A'
 
     private Cage cage;
@@ -34,7 +34,7 @@ public class Elevator implements Runnable {
     private volatile int targetFloor; //-1 means there is no target floor
     private volatile Direction direction;
     private volatile OperatingState operatingState;
-    private volatile boolean pickingUp; 
+    private volatile boolean pickingUp;
 
     private volatile boolean running = true;
 
@@ -57,10 +57,10 @@ public class Elevator implements Runnable {
     }
 
     public static void main(String[] args) {
-        Elevator myElevator = new Elevator(Double.parseDouble(args[0]), 
-                                        Double.parseDouble(args[1]), 
-                                        Double.parseDouble(args[2]), 
-                                        Double.parseDouble(args[3]), 
+        Elevator myElevator = new Elevator(Double.parseDouble(args[0]),
+                                        Double.parseDouble(args[1]),
+                                        Double.parseDouble(args[2]),
+                                        Double.parseDouble(args[3]),
                                         args[4].charAt(0));
     }
 
@@ -118,8 +118,8 @@ public class Elevator implements Runnable {
                 break;
             case IDLE:
                 try {
-                    Thread.sleep(oneSecond / 10); 
-                    //if the elevator is IDLE it sleeps for 1/10 of a second. 
+                    Thread.sleep(oneSecond / 10);
+                    //if the elevator is IDLE it sleeps for 1/10 of a second.
                     // This prevents the CPU from checking millions of times per second if a new target floor was added
                     //Now it only checks 10 times per second
                 } catch (InterruptedException e) {
@@ -134,7 +134,7 @@ public class Elevator implements Runnable {
     private void checkTargetFloor() {
         //if currently there is no target floor but there are target floors in the queue
         //then the target floor becomes the front of the queue and removes this floor from the queue
-        if(targetFloor == Integer.MAX_VALUE && !targetFloorQueue.empty()) { 
+        if(targetFloor == Integer.MAX_VALUE && !targetFloorQueue.empty()) {
             if(pickingUp == false) {
                 targetFloor = targetFloorQueue.front().first;
                 pickingUp = true;
@@ -165,7 +165,7 @@ public class Elevator implements Runnable {
             System.out.println("Elevator " + elevatorID + " is in floor " + floor);
         }
         try {
-            Thread.sleep((long) (oneSecond / fps)); 
+            Thread.sleep((long) (oneSecond / fps));
             //if the elevator moves 4 times in one second and its speed is 2m/s then
             //the Thread should sleep for one second / 4 each time
             //and the elevator should move 2 / 4 each time
@@ -217,6 +217,10 @@ public class Elevator implements Runnable {
 
     public OperatingState getOperatingState() {
         return operatingState;
+    }
+
+    public void setOperartingState(OperatingState operatingState){
+        this.operatingState=operatingState;
     }
 
     public Door.DoorStatus getDoorStatus() {
