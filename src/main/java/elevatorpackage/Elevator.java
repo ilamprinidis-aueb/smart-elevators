@@ -21,7 +21,7 @@ public class Elevator implements Runnable {
 
     public static int oneSecond; //.sleep(1000) is equal to one second
     private static double heightBetweenFloors; //meters
-    private static double fps; //how many times the elevator will change position in 1 second 
+    private static int fps; //how many times the elevator will change position in 1 second 
     public static int firstLetterCode; //the ascii code of 'A'
 
     private Cage cage;
@@ -35,6 +35,7 @@ public class Elevator implements Runnable {
     private volatile Direction direction;
     private volatile OperatingState operatingState;
     private volatile boolean pickingUp; 
+    private volatile boolean stopped;
 
     private volatile boolean running = true;
 
@@ -43,7 +44,7 @@ public class Elevator implements Runnable {
     static {
         oneSecond = 1000;
         heightBetweenFloors = 3;
-        fps = 4;
+        fps = 30;
         firstLetterCode = 65;
     }
 
@@ -54,6 +55,7 @@ public class Elevator implements Runnable {
         operatingState = OperatingState.NORMAL;
         targetFloor = Integer.MAX_VALUE;
         pickingUp = false;
+        stopped = true;
     }
 
     public static void main(String[] args) {
@@ -146,15 +148,23 @@ public class Elevator implements Runnable {
             }
 
             if(targetFloor > floor) { //choose Direction
+                stopped = false;
                 direction = Direction.UP;
             }
             else if(targetFloor < floor) {
+                stopped = false;
                 direction = Direction.DOWN;
             }
             else { //the target floor is the current floor
                 direction = Direction.IDLE;
                 targetFloor = Integer.MAX_VALUE;
+                if(stopped) { //If someone calls an elevator who is already in the current floor
+                    openDoors();
+                }
             }
+        }
+        else if(targetFloor == Integer.MAX_VALUE && targetFloorQueue.empty()) {
+            stopped = true;
         }
     }
 
@@ -191,9 +201,12 @@ public class Elevator implements Runnable {
             Thread.sleep(2*oneSecond);
             door.setDoorStatus(Door.DoorStatus.OPEN);
             System.out.println("Elevator's doors open");
-            Thread.sleep(2*oneSecond);
+            Thread.sleep(4*oneSecond);
             door.setDoorStatus(Door.DoorStatus.CLOSING);
             System.out.println("Elevator's doors closing");
+            if(targetFloorQueue.empty()) {
+                stopped = true;
+            }
             Thread.sleep(2*oneSecond);
             door.setDoorStatus(Door.DoorStatus.CLOSE);
             System.out.println("Elevator's doors close");
@@ -245,8 +258,12 @@ public class Elevator implements Runnable {
         return altitude;
     }
 
-    public static double getFps() {
+    public static int getFps() {
         return fps;
+    }
+
+    public double getSpeed() {
+        return motor.getSpeed();
     }
 
     public static double getHeightBetweenFloors() {

@@ -50,12 +50,13 @@ public class TestElevator {
     @Test
     public void testMoveUpDown() {
         // Test manual movement step-by-step (up to floor 1 and back down to 0)
-        for (int i = 0; i < 10; i++) {
+        int moves = (int) (dElevator.getHeightBetweenFloors() / dElevator.getSpeed() + 1) * dElevator.getFps();
+        for (int i = 0; i < moves; i++) {
             dElevator.moveTowards(1);
         }
         Assert.assertTrue("failure:moving up has a problem", dElevator.getFloor() == 1);
 
-        for (int i = 0; i < 10; i++) {
+        for (int i = 0; i < moves; i++) {
             dElevator.moveTowards(-1);
         }
         Assert.assertTrue("failure:moving down has a problem", dElevator.getFloor() == 0);
@@ -78,12 +79,12 @@ public class TestElevator {
     @Test
     public void testDoorCycle() throws InterruptedException {
         // Test door states (OPEN -> CLOSING -> CLOSE) after reaching floor 1
-        dElevator.addTargetFloor(1, 1);
-        Thread.sleep(200);
+        dElevator.addTargetFloor(0, 1);
+        Thread.sleep(3*Elevator.oneSecond);
         Assert.assertTrue("failure:problem with DoorOpening", dElevator.getDoorStatus() == DoorStatus.OPEN);
-        Thread.sleep(100);
+        Thread.sleep(4*Elevator.oneSecond);
         Assert.assertTrue("failure:problem with DoorClosing", dElevator.getDoorStatus() == DoorStatus.CLOSING);
-        Thread.sleep(100);
+        Thread.sleep(2*Elevator.oneSecond);
         Assert.assertTrue("failure:problem with DoorClosing", dElevator.getDoorStatus() == DoorStatus.CLOSE);
     }
     @Test
