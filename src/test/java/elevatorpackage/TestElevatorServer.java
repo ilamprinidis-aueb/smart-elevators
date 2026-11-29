@@ -26,7 +26,7 @@ public class TestElevatorServer {
     public void setup() throws Exception {
         // Reset static values and start an elevator + server on separate ports
         Elevator.oneSecond = 50;
-        Elevator elevator = new Elevator(1.7, 2.0, 2.4, 2.0, ELEVATOR_ID);
+        elevator = new Elevator(1.7, 2.0, 2.4, 2.0, ELEVATOR_ID);
 
         server = new ElevatorServer(elevator, TEST_SERVER_PORT, 'A');
         server.start();
@@ -38,8 +38,8 @@ public class TestElevatorServer {
     @After
     public void tearDown() {
         // Stop both the test server and the elevator to free the ports
-        server.stop();
-        elevator.stop();
+        if (server != null) {server.stop();}
+        if (elevator != null) {elevator.stop();}
         Elevator.oneSecond = 1000;
     }
 
