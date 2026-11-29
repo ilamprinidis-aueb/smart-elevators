@@ -2,9 +2,11 @@ package ui;
 
 import ui.client.CentralClient;
 import ui.model.RideResponseDto;
+import ui.server.FloorUiServer;
 
+import java.io.IOException;
 import java.util.Scanner;
-// Main class for the floor interface, where the user can request an elevator to go to another floor
+
 public class FloorUiMain {
     public static void main(String[] args) {
         int currentFloor = 0;
@@ -17,38 +19,54 @@ public class FloorUiMain {
             centralUrl = args[1];
         }
 
+        int uiPort = args.length > 2 ? Integer.parseInt(args[2]) : 9000 + currentFloor;
+
+        FloorUiServer floorServer = new FloorUiServer(currentFloor, uiPort);
+        try {
+            floorServer.start();
+        } catch (IOException e) {
+            System.out.println("Could not start FloorUiServer on port " + uiPort + ": " + e.getMessage());
+            return;
+        }
+
         CentralClient client = new CentralClient(centralUrl);
         Scanner scanner = new Scanner(System.in);
 
         System.out.println("Floor UI - Floor " + currentFloor);
         System.out.println("Type 'exit' to quit.\n");
 
-        while (true) {
-            System.out.print("Enter destination floor: ");
-            String input = scanner.nextLine().trim();
+        try {
+            while (true) {
+                System.out.print("Enter destination floor: ");
+                String input = scanner.nextLine().trim();
 
-            if (input.equalsIgnoreCase("exit")) {
-                break;
-            }
-
-            try {
-                int destination = Integer.parseInt(input);
-
-                if (destination == currentFloor) {
-                    System.out.println("You are already on floor " + currentFloor + ".");
-                    continue;
+                if (input.equalsIgnoreCase("exit")) {
+                    break;
                 }
 
-                RideResponseDto response = client.sendRideRequest(currentFloor, destination);
-                System.out.println("Assigned elevator: " + response.assignedElevator());
-            } catch (NumberFormatException e) {
-                System.out.println("Please enter a valid floor number.");
-            } catch (Exception e) {
-                System.out.println("Error: " + e.getMessage());
-                e.printStackTrace();
-            }
-        }
+                try {
+                    int destination = Integer.parseInt(input);
 
-        scanner.close();
+                    if (destination == currentFloor) {
+                        System.out.println("You are already on floor " + currentFloor + ".");
+                        continue;
+                    }
+
+                    RideResponseDto response = client.sendRideRequest(currentFloor, destination);
+                    if (response.assignedElevator() == null) {
+                        System.out.println("No elevators are currently available.");
+                    } else {
+                        System.out.println("Assigned elevator: " + response.assignedElevator().toUpperCase());
+                    }
+                } catch (NumberFormatException e) {
+                    System.out.println("Please enter a valid floor number.");
+                } catch (Exception e) {
+                    System.out.println("Communication error: " + e.getMessage());
+                }
+            }
+        } finally {
+            floorServer.stop();
+            scanner.close();
+        }
     }
 }
