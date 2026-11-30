@@ -3,6 +3,7 @@ import elevatorpackage.datastructures.*;
 import elevatorpackage.elevatorelements.*;
 
 import java.io.IOException;
+import java.lang.ArrayIndexOutOfBoundsException;
 
 public class Elevator implements Runnable {
 
@@ -59,13 +60,18 @@ public class Elevator implements Runnable {
     }
 
     public static void main(String[] args) {
-        Elevator myElevator = new Elevator(Double.parseDouble(args[0]),
+        try {
+            Elevator myElevator = new Elevator(Double.parseDouble(args[0]),
                                         Double.parseDouble(args[1]),
                                         Double.parseDouble(args[2]),
                                         Double.parseDouble(args[3]),
                                         args[4].charAt(0));
+    
+        } catch (ArrayIndexOutOfBoundsException e) {
+            System.err.print("Not enough arguments."
+                +"Elevator(width : double, length : double, height : double, speed : double, elevatorId : char).");
+        }
     }
-
     public Elevator(double width, double length, double height, double speed, char elevatorId) {
         this.elevatorID = elevatorId;
         int port = 8081 + (int)elevatorId - firstLetterCode;
