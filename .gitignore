@@ -7,3 +7,6 @@ dependency-reduced-pom.xml
 
 # Ignore macOS system files
 .DS_Store
+
+# bash scripts
+run_project.sh
