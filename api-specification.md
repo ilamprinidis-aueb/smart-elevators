@@ -120,6 +120,32 @@
   "overloadedRejections": 2
 }
 ```
+---
+### 2.5. Εντολή Προσθήκης ανελκυστήρα
+`POST /api/v1/central/{id}/stops`
+
+* **Τι κάνει:** Το κεντρικό σύστημα μαθαίνει για την λειτουργία (παύση λειτουργίας) ενός ανελκυστήρα.
+* **Ποιος το στέλνει:** `EC`, `TS`
+* **Τι δέχεται (Request Body):**
+  * `sourceFloor` (`int`): Ο όροφος-στόχος στον οποίο πρέπει να πάει ο ανελκυστήρας
+* **Τι επιστρέφει (Response Body & HTTP Status):**
+  * HTTP Status: `200 OK` ή `400 Bad Request`
+  * `destinationFloor` (`int`): `200` ή `400`
+
+#### Παράδειγμα Request JSON
+```json
+{
+  "sourceFloor": 0,
+  "destinationFloor": 5
+}
+```
+
+#### Παράδειγμα Response JSON
+```json
+{
+  "status": 200
+}
+```
 
 ---
 
@@ -131,15 +157,16 @@
 * **Τι κάνει:** Ο ανελκυστήρας `{id}` δέχεται εντολή να μεταβεί σε έναν συγκεκριμένο όροφο.
 * **Ποιος το στέλνει:** `CC`, `TS`
 * **Τι δέχεται (Request Body):**
-  * `targetFloor` (`int`): Ο όροφος-στόχος στον οποίο πρέπει να πάει ο ανελκυστήρας
+  * `sourceFloor` (`int`): Ο όροφος-στόχος στον οποίο πρέπει να πάει ο ανελκυστήρας
 * **Τι επιστρέφει (Response Body & HTTP Status):**
   * HTTP Status: `200 OK` ή `400 Bad Request`
-  * `status` (`int`): `200` ή `400`
+  * `destinationFloor` (`int`): `200` ή `400`
 
 #### Παράδειγμα Request JSON
 ```json
 {
-  "targetFloor": 5
+  "sourceFloor": 0,
+  "destinationFloor": 5
 }
 ```
 

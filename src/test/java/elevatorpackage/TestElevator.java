@@ -17,7 +17,7 @@ public class TestElevator {
     public void setup() {
         // Reset static index so IDs always start from 'A', and speed up time for faster tests
         Elevator.oneSecond = 50;
-        dElevator = new Elevator(StandardWidth, StandardLength, SandardHeight, StandardSpeed, 'A');
+        dElevator = new Elevator(StandardWidth, StandardLength, SandardHeight, StandardSpeed, "A");
     }
 
     @After
@@ -34,12 +34,12 @@ public class TestElevator {
         Assert.assertTrue("failure:starting direction not right", dElevator.getDirection() == Elevator.Direction.IDLE);
         Assert.assertTrue("failure:starting operating state not right", dElevator.getOperatingState() == Elevator.OperatingState.NORMAL);
 
-        Elevator d2Elevator = new Elevator(StandardWidth, StandardLength, SandardHeight, StandardSpeed, 'B');
-        Elevator d3Elevator = new Elevator(StandardWidth, StandardLength, SandardHeight, StandardSpeed, 'C');
+        Elevator d2Elevator = new Elevator(StandardWidth, StandardLength, SandardHeight, StandardSpeed, "B");
+        Elevator d3Elevator = new Elevator(StandardWidth, StandardLength, SandardHeight, StandardSpeed, "C");
 
-        Assert.assertTrue("failure:not right ID", dElevator.getElevatorID() == 'A');
-        Assert.assertTrue("failure:not right ID", d2Elevator.getElevatorID() == 'B');
-        Assert.assertTrue("failure:not right ID", d3Elevator.getElevatorID() == 'C');
+        Assert.assertTrue("failure:not right ID", dElevator.getElevatorID().equals("A"));
+        Assert.assertTrue("failure:not right ID", d2Elevator.getElevatorID().equals("B"));
+        Assert.assertTrue("failure:not right ID", d3Elevator.getElevatorID().equals("C"));
         Assert.assertTrue("failure:starting door not close", dElevator.getDoorStatus() == DoorStatus.CLOSE);
 
         // Clean up the extra elevators
