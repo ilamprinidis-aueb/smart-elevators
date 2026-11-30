@@ -1,5 +1,6 @@
 #Maven output
 target/
+dependency-reduced-pom.xml
 
 #Vs code configuration
 .vscode/
