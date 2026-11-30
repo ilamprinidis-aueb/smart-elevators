@@ -23,12 +23,11 @@ public class Elevator implements Runnable {
     public static int oneSecond; //.sleep(1000) is equal to one second
     private static double heightBetweenFloors; //meters
     private static int fps; //how many times the elevator will change position in 1 second 
-    public static int firstLetterCode; //the ascii code of 'A'
 
     private Cage cage;
     private Motor motor;
     private Door door;
-    private char elevatorID;
+    private String elevatorID;
     private Queue<Pair<Integer, Integer>> targetFloorQueue = new Queue<>();
     private volatile int floor; //last floor the elevator was
     private volatile double altitude; //meters
@@ -46,7 +45,6 @@ public class Elevator implements Runnable {
         oneSecond = 1000;
         heightBetweenFloors = 3;
         fps = 30;
-        firstLetterCode = 65;
     }
 
     {
@@ -65,22 +63,22 @@ public class Elevator implements Runnable {
                                         Double.parseDouble(args[1]),
                                         Double.parseDouble(args[2]),
                                         Double.parseDouble(args[3]),
-                                        args[4].charAt(0));
+                                        args[4]);
     
         } catch (ArrayIndexOutOfBoundsException e) {
             System.err.print("Not enough arguments."
                 +"Elevator(width : double, length : double, height : double, speed : double, elevatorId : char).");
         }
     }
-    public Elevator(double width, double length, double height, double speed, char elevatorId) {
+    public Elevator(double width, double length, double height, double speed, String elevatorId) {
         this.elevatorID = elevatorId;
-        int port = 8081 + (int)elevatorId - firstLetterCode;
-
+        int port = 8081 + (int)elevatorId.charAt(0) - (int)('A'); //XXX
         cage = new Cage(width, length, height);
         motor = new Motor(speed);
         door = new Door();
 
         server = new ElevatorServer(this, port, elevatorID);
+
         try{
             server.start();
         } catch (IOException e) {
@@ -92,7 +90,7 @@ public class Elevator implements Runnable {
         client = new CentralClient();
         // Register στην εκκίνηση
         try {
-            client.registerElevator(String.valueOf(elevatorId).toLowerCase());
+            client.registerElevator(String.valueOf(elevatorId));
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
         }
@@ -253,7 +251,7 @@ public class Elevator implements Runnable {
         }
     }
 
-    public char getElevatorID() {
+    public String getElevatorID() {
         return elevatorID;
     }
 

@@ -2,21 +2,22 @@ package centralelements ;
 
 import java.io.IOException;
 
+//TODO remove the *
 import centralelements.Algorithms.*;
 
 //Singleton
 public class CentralControl {
     private static final CentralControl instance = new CentralControl();
 
-    private DispatchServer dispatchServer = new DispatchServer(8080);
+    private CentralServer centralServer = new CentralServer(8080);
     private DispatchAlgorithm dispatchAlgorithm = new NextElevatorInList();
     private ElevatorClient elevatorClient = new ElevatorClient();  
     
     {
-        dispatchServer.setDispatchAlgorithm(dispatchAlgorithm);
+        centralServer.setDispatchAlgorithm(dispatchAlgorithm);
         dispatchAlgorithm.setElevatorClient(elevatorClient);
         try {
-            dispatchServer.start();
+            centralServer.start();
             System.out.println("Singleton Command Center Deployed");
         }
         catch (IOException e) {

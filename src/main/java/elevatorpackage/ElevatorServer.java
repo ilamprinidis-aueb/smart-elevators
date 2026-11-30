@@ -33,10 +33,10 @@ public class ElevatorServer {
     // Inside your server setup method:
     ObjectMapper mapper = new ObjectMapper(); // Reuse one instance across requests (thread-safe)
 
-    public ElevatorServer(Elevator elevator, int port, char idChar) {
+    public ElevatorServer(Elevator elevator, int port, String id) {
         this.port = port;
         this.elevator = elevator;
-        this.elevatorId = String.valueOf(idChar).toLowerCase();
+        this.elevatorId = id;
     }
 
     public void start() throws IOException {
@@ -54,7 +54,7 @@ public class ElevatorServer {
                 String responseBody = "";
                 int statusCode = 200;
 
-                if ("GET".equalsIgnoreCase(method) && path.endsWith("/status")) {
+                if ("GET".equalsIgnoreCase(method) && path.equals(statusPath)) {
                     // GET: Returns the elevator status in JSON format
                     ElevatorStatusResponse statusResponse = new ElevatorStatusResponse(
                         elevatorId,
@@ -63,11 +63,9 @@ public class ElevatorServer {
                         elevator.getDirection().name(),
                         elevator.getDoorStatus().name()
                     );
-                    responseBody = mapper.writerWithDefaultPrettyPrinter()
-                                       .writeValueAsString(statusResponse);
+                    responseBody = mapper.writeValueAsString(statusResponse);
                     statusCode = 200;
-
-                } else if ("POST".equalsIgnoreCase(method) && path.endsWith("/stops")) {
+                } else if ("POST".equalsIgnoreCase(method) && path.equals(stopsPath)) {
                     // POST: Reads the JSON body and adds the target
                     try (InputStream is = exchange.getRequestBody()) {
                         ElevatorRequest request = mapper.readValue(is, ElevatorRequest.class);
@@ -116,4 +114,5 @@ public class ElevatorServer {
             System.out.println("ElevatorServer [" + elevatorId + "] stopped.");
         }
     }
+
 }

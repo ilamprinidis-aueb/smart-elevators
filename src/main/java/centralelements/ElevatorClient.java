@@ -38,11 +38,11 @@ public class ElevatorClient {
             }
 
             char c = elevatorId.charAt(0);
-            int port = 8081 - 'a' + c; //a listens to 8081, b to 8082 etc...
-            String centralURI = "http://localhost:" + port;
+            int port = 8081 - (int)'A' + (int)c; //a listens to 8081, b to 8082 etc... -LIEEEES DECEPTIOOOOONS
+            String elevatorURI = "http://localhost:" + port;
 
             HttpRequest request = HttpRequest.newBuilder()
-                    .uri(URI.create(centralURI + "/api/v1/elevators/" + elevatorId + "/stops"))
+                    .uri(URI.create(elevatorURI + "/api/v1/elevators/" + elevatorId + "/stops"))
                     .header("Content-Type", "application/json")
                     .POST(HttpRequest.BodyPublishers.ofString(json))
                     .build();
@@ -56,21 +56,21 @@ public class ElevatorClient {
     }
 
     public boolean isAlive(String elevatorId) {
-    HttpClient client = HttpClient.newHttpClient();
-    try {
-        char c = elevatorId.charAt(0);
-        int port = 8081 - 'a' + c;
-        String elevatorURI = "http://localhost:" + port;
+        HttpClient client = HttpClient.newHttpClient();
+        try {
+            char c = elevatorId.charAt(0);
+            int port = 8081 - (int)'A' + (int)c;
+            String elevatorURI = "http://localhost:" + port;
 
-        HttpRequest request = HttpRequest.newBuilder()
-                .uri(URI.create(elevatorURI + "/api/v1/elevators/" + elevatorId + "/status"))
-                .GET()
-                .build();
+            HttpRequest request = HttpRequest.newBuilder()
+                    .uri(URI.create(elevatorURI + "/api/v1/elevators/" + elevatorId + "/status"))
+                    .GET()
+                    .build();
 
-        HttpResponse<String> response = client.send(request, HttpResponse.BodyHandlers.ofString());
-        return response.statusCode() == 200;
-    } catch (Exception e) {
-        return false;
+            HttpResponse<String> response = client.send(request, HttpResponse.BodyHandlers.ofString());
+            return response.statusCode() == 200;
+        } catch (Exception e) {
+            return false;
+        }
     }
-}
 }

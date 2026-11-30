@@ -14,6 +14,7 @@ for registering and unregistering an elevator.
 */
 
 public class CentralClient {
+    final String CENTRAL_URI = "http://localhost:8080";
 
     // Outgoing JSON request for register (only elevatorId for now)
     public record RegisterRequest(String elevatorId) {}
@@ -28,10 +29,9 @@ public class CentralClient {
             String json = mapper.writeValueAsString(payload);
             System.out.println(json);
 
-            String centralURI = "http://localhost:8080";
 
             HttpRequest request = HttpRequest.newBuilder()
-                    .uri(URI.create(centralURI + "/api/v1/central/elevators/register"))
+                    .uri(URI.create(CENTRAL_URI + "/api/v1/central/elevators/register"))
                     .header("Content-Type", "application/json")
                     .POST(HttpRequest.BodyPublishers.ofString(json))
                     .build();
@@ -48,16 +48,13 @@ public class CentralClient {
         HttpClient client = HttpClient.newHttpClient();
 
         try {
-            String centralURI = "http://localhost:8080";
-
             HttpRequest request = HttpRequest.newBuilder()
-                    .uri(URI.create(centralURI + "/api/v1/central/elevators/" + elevatorId))
+                    .uri(URI.create(CENTRAL_URI + "/api/v1/central/elevators/" + elevatorId))
                     .DELETE()
                     .build();
 
             HttpResponse<String> response = client.send(request, HttpResponse.BodyHandlers.ofString());
             System.out.println(response.statusCode() + " " + response.body());
-
         } catch (IOException e) {
             System.out.println(e.getMessage());
         }
