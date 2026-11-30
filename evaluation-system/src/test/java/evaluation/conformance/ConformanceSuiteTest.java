@@ -46,6 +46,19 @@ public class ConformanceSuiteTest {
     }
 
     @Test
+    public void c3IsNotPassedWhenTheConfigEndpointDoesNotExist() throws Exception {
+        // Ο CC της ομάδας (30/11) απαντά 400 σε κάθε άγνωστη διεύθυνση. Το 400 στο C3 δεν πρέπει να μετρήσει ως επιτυχία.
+        try (FakeElevator a = new FakeElevator("A"); FakeCentral cc = new FakeCentral(a, "A", false, true)) {
+            List<CheckResult> results = new ConformanceSuite(
+                    CentralChecks.all(new CentralApi(new HttpJson(), cc.url()))).runAll();
+            CheckResult c3 = results.stream().filter(r -> r.id().equals("C3")).findFirst().orElseThrow();
+
+            assertFalse(c3.passed());
+            assertTrue(c3.message(), c3.message().startsWith("δεν κρίνεται"));
+        }
+    }
+
+    @Test
     public void aServerThatIsDownFailsWithoutCrashing() {
         CentralApi nowhere = new CentralApi(new HttpJson(), "http://127.0.0.1:1");
         List<CheckResult> results = new ConformanceSuite(CentralChecks.all(nowhere)).runAll();

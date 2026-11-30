@@ -12,6 +12,8 @@ import com.sun.net.httpserver.HttpServer;
  * Ψεύτικο Κεντρικό Σύστημα για τα tests του TS.
  * Αναθέτει κάθε επιβάτη στον ανελκυστήρα που του δώσαμε και του στέλνει τις στάσεις.
  * Με misbehave = true απαντά 500 αντί για 400 σε μη έγκυρο όροφο, για να δούμε ότι ο έλεγχος το πιάνει.
+ * Με onlyRequests = true μοιάζει με τον CC της ομάδας (30/11): έχει μόνο το POST /requests
+ * και απαντά 400 σε κάθε άλλη διεύθυνση του /api/v1/central.
  */
 public class FakeCentral implements AutoCloseable {
 
@@ -21,12 +23,19 @@ public class FakeCentral implements AutoCloseable {
     private final FakeElevator elevator;
     private final String elevatorId;
     private final boolean misbehave;
+    private final boolean onlyRequests;
     private int totalFloors = 20;
 
     public FakeCentral(FakeElevator elevator, String elevatorId, boolean misbehave) throws IOException {
+        this(elevator, elevatorId, misbehave, false);
+    }
+
+    public FakeCentral(FakeElevator elevator, String elevatorId, boolean misbehave, boolean onlyRequests)
+            throws IOException {
         this.elevator = elevator;
         this.elevatorId = elevatorId;
         this.misbehave = misbehave;
+        this.onlyRequests = onlyRequests;
         this.server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
         server.createContext("/api/v1/central", this::handle);
         server.start();
@@ -40,7 +49,9 @@ public class FakeCentral implements AutoCloseable {
         String path = ex.getRequestURI().getPath();
         String method = ex.getRequestMethod();
         try {
-            if (path.endsWith("/status") && method.equals("GET")) {
+            if (onlyRequests && !(path.endsWith("/requests") && method.equals("POST"))) {
+                FakeElevator.reply(ex, 400, "{\"status\":400,\"assignedElevator\":\"none\"}");
+            } else if (path.endsWith("/status") && method.equals("GET")) {
                 FakeElevator.reply(ex, 200, "{\"status\":\"OPERATIONAL\",\"timestamp\":0}");
             } else if (path.endsWith("/metrics") && method.equals("GET")) {
                 FakeElevator.reply(ex, 200, "{\"averageWaitTimeSeconds\":0,\"averageJourneyTimeSeconds\":0,"

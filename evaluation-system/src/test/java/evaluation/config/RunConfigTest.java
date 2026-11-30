@@ -1,7 +1,9 @@
 package evaluation.config;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNull;
+import static org.junit.Assert.assertTrue;
 
 import java.nio.file.Path;
 
@@ -31,6 +33,17 @@ public class RunConfigTest {
 
         assertEquals(Mode.CONFORMANCE, c.mode());
         assertNull(c.scenarioFile());
+    }
+
+    @Test
+    public void lenientIsAFlagWithoutValue() {
+        RunConfig strict = RunConfig.parse(new String[] { "--cc", "http://localhost:8080" });
+        RunConfig lenient = RunConfig.parse(new String[] {
+                "--cc", "http://localhost:8080", "--lenient", "--mode", "evaluate", "--scenario", "s.csv" });
+
+        assertFalse(strict.lenient());
+        assertTrue(lenient.lenient());
+        assertEquals(Mode.EVALUATE, lenient.mode()); // το --lenient δεν "έφαγε" το επόμενο όρισμα
     }
 
     @Test(expected = IllegalArgumentException.class)

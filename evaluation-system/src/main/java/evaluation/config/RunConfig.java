@@ -15,7 +15,8 @@ public record RunConfig(
         Mode mode,
         Path scenarioFile,
         Duration timeout,
-        long pollIntervalMs) {
+        long pollIntervalMs,
+        boolean lenient) {
 
     public static final String USAGE = String.join("\n",
             "Χρήση: java -jar evaluation-system.jar --cc <url> [επιλογές]",
@@ -24,13 +25,19 @@ public record RunConfig(
             "  --mode conformance|evaluate (προεπιλογή: conformance)",
             "  --scenario <αρχείο.csv>    σενάριο (υποχρεωτικό για evaluate)",
             "  --timeout <δευτερόλεπτα>   μέγιστη διάρκεια σεναρίου (προεπιλογή: 600)",
-            "  --poll <ms>                κάθε πόσο ρωτάμε τους ανελκυστήρες (προεπιλογή: 1000)");
+            "  --poll <ms>                κάθε πόσο ρωτάμε τους ανελκυστήρες (προεπιλογή: 1000)",
+            "  --lenient                  σενάριο και σε CC χωρίς /status, /config, /metrics (μόνο προειδοποιήσεις)");
 
     /** Διαβάζει τα ορίσματα της main. Πετάει IllegalArgumentException με κατανοητό μήνυμα αν κάτι λείπει. */
     public static RunConfig parse(String[] args) {
         Map<String, String> options = new LinkedHashMap<>();
+        boolean lenient = false;
         for (int i = 0; i < args.length; i++) {
             String key = args[i];
+            if (key.equals("--lenient")) { // σημαία χωρίς τιμή: αρκεί να υπάρχει
+                lenient = true;
+                continue;
+            }
             if (!key.startsWith("--")) {
                 throw new IllegalArgumentException("Άγνωστο όρισμα: " + key);
             }
@@ -62,7 +69,8 @@ public record RunConfig(
                 mode,
                 scenario,
                 Duration.ofSeconds(Long.parseLong(options.getOrDefault("timeout", "600"))),
-                Long.parseLong(options.getOrDefault("poll", "1000")));
+                Long.parseLong(options.getOrDefault("poll", "1000")),
+                lenient);
     }
 
     /** "A=http://h:8081,B=http://h:8082" → {A: http://h:8081, B: http://h:8082} */

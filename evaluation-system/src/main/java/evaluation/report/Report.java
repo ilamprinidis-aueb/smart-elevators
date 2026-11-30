@@ -23,6 +23,17 @@ public final class Report {
         out.printf("%d/%d έλεγχοι πέρασαν%n", passed, results.size());
     }
 
+    /** Τι παραλείφθηκε στην ελαστική λειτουργία (--lenient). Δεν τυπώνει τίποτα αν δεν υπάρχει κάτι. */
+    public static void printWarnings(List<String> warnings, PrintStream out) {
+        if (warnings.isEmpty()) {
+            return;
+        }
+        out.println("  προειδοποιήσεις (--lenient): το σύστημα δεν ακολουθεί πλήρως το spec");
+        for (String w : warnings) {
+            out.println("    ! " + w);
+        }
+    }
+
     public static void printMetrics(RunMetrics m, PrintStream out) {
         out.println("TS · σενάριο " + m.scenario());
         out.printf(Locale.ROOT, "  επιβάτες                 %d%n", m.passengers());

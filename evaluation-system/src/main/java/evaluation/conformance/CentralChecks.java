@@ -28,8 +28,15 @@ public final class CentralChecks {
                 }),
                 Check.of("C2", "PUT /central/config (4 ανελκυστήρες, 20 όροφοι) → 200", () ->
                         expectCode("C2", "PUT /central/config", cc.configure(4, 20), 200)),
-                Check.of("C3", "PUT /central/config με 0 ανελκυστήρες → 400", () ->
-                        expectCode("C3", "PUT /central/config (0 ανελκυστήρες)", cc.configure(0, 20), 400)),
+                Check.of("C3", "PUT /central/config με 0 ανελκυστήρες → 400", () -> {
+                    // Ένα 400 μετράει μόνο αν το endpoint υπάρχει, δηλαδή αν δέχεται μια σωστή ρύθμιση.
+                    // Αλλιώς το 400 σημαίνει "δεν ξέρω αυτή τη διεύθυνση" και ο έλεγχος θα περνούσε κατά λάθος.
+                    ApiResult<?> valid = cc.configure(4, 20);
+                    if (!valid.isOk())
+                        return fail("C3", "PUT /central/config (0 ανελκυστήρες)",
+                                "δεν κρίνεται: το /config δεν δέχεται ούτε σωστή ρύθμιση (" + got(valid) + ")");
+                    return expectCode("C3", "PUT /central/config (0 ανελκυστήρες)", cc.configure(0, 20), 400);
+                }),
                 Check.of("C4", "POST /central/requests 0→5 → 200 με assignedElevator", () -> {
                     ApiResult<RideResponse> r = cc.requestRide(0, 5);
                     if (!r.isOk()) return fail("C4", "POST /central/requests", "περίμενα 200, " + got(r));

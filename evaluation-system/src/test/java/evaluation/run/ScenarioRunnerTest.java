@@ -44,6 +44,41 @@ public class ScenarioRunnerTest {
         }
     }
 
+    @Test
+    public void lenientModeRunsOnACentralSystemWithOnlyRequests() throws Exception {
+        Scenario scenario = new Scenario("team-like", 1, 10, List.of(
+                new Passenger(1, 0, 0, 5),
+                new Passenger(2, 0, 3, 0)));
+
+        // Ο ψεύτικος CC έχει μόνο POST /requests, όπως ο CC της ομάδας στις 30/11.
+        try (FakeElevator a = new FakeElevator("A"); FakeCentral cc = new FakeCentral(a, "A", false, true)) {
+            HttpJson http = new HttpJson();
+            ScenarioRunner runner = new ScenarioRunner(new CentralApi(http, cc.url()),
+                    new ElevatorApi(http, Map.of("A", a.url())), 20, Duration.ofSeconds(10), true);
+
+            RunMetrics m = runner.run(scenario);
+
+            assertEquals(2, m.passengers());
+            assertEquals(0, m.unservedPassengers());
+            assertEquals(3, runner.warnings().size()); // /status, /config, /metrics
+            assertTrue(runner.warnings().get(0), runner.warnings().get(0).contains("/central/status"));
+        }
+    }
+
+    @Test
+    public void strictModeStillStopsOnACentralSystemWithOnlyRequests() throws Exception {
+        try (FakeElevator a = new FakeElevator("A"); FakeCentral cc = new FakeCentral(a, "A", false, true)) {
+            ScenarioRunner runner = new ScenarioRunner(new CentralApi(new HttpJson(), cc.url()),
+                    new ElevatorApi(new HttpJson(), Map.of("A", a.url())), 20, Duration.ofSeconds(1));
+            try {
+                runner.run(ONE);
+                fail("έπρεπε να πετάξει IllegalStateException");
+            } catch (IllegalStateException e) {
+                assertTrue(e.getMessage(), e.getMessage().contains("--lenient"));
+            }
+        }
+    }
+
     private static final Scenario ONE = new Scenario("one", 1, 10, List.of(new Passenger(1, 0, 0, 5)));
 
     @Test
