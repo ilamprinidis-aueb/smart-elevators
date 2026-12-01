@@ -23,6 +23,14 @@ public final class Report {
         out.printf("%d/%d έλεγχοι πέρασαν%n", passed, results.size());
     }
 
+    /** Πόσα γεγονότα έστειλαν οι ανελκυστήρες στο POST /api/v1/evaluation/events. */
+    public static void printEvents(int received, int rejected, PrintStream out) {
+        out.printf("  γεγονότα ανελκυστήρων    %d (απορρίφθηκαν %d)%n", received, rejected);
+        if (received == 0) {
+            out.println("    ! δεν ήρθε κανένα γεγονός: στέλνουν οι ανελκυστήρες στη σωστή διεύθυνση;");
+        }
+    }
+
     /** Τι παραλείφθηκε στην ελαστική λειτουργία (--lenient). Δεν τυπώνει τίποτα αν δεν υπάρχει κάτι. */
     public static void printWarnings(List<String> warnings, PrintStream out) {
         if (warnings.isEmpty()) {

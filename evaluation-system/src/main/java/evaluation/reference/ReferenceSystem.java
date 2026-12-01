@@ -4,6 +4,7 @@ import java.io.IOException;
 import java.io.OutputStream;
 import java.net.InetSocketAddress;
 import java.nio.charset.StandardCharsets;
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.LinkedHashMap;
@@ -11,6 +12,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.TimeUnit;
 
@@ -20,6 +22,10 @@ import com.sun.net.httpserver.HttpExchange;
 import com.sun.net.httpserver.HttpServer;
 
 import evaluation.api.CentralMetrics;
+import evaluation.api.ElevatorStatus;
+import evaluation.api.StatusOnlyResponse;
+import evaluation.client.HttpJson;
+import evaluation.events.EventServer;
 
 /**
  * Σύστημα αναφοράς: ένα απλό Κεντρικό Σύστημα και προσομοιωμένοι ανελκυστήρες που ακολουθούν
@@ -31,6 +37,9 @@ import evaluation.api.CentralMetrics;
  *     ανελκυστήρας, στάσεις με σειρά άφιξης), ώστε να συγκρίνουμε μαζί του τον αλγόριθμο της ομάδας.
  *
  * Δεν αντικαθιστά τον CC της ομάδας. Όλα τα endpoints εξυπηρετούνται από το ίδιο port.
+ *
+ * Αν δοθεί η διεύθυνση του TS (--ts), οι ανελκυστήρες στέλνουν και μόνοι τους την κατάστασή τους
+ * σε κάθε αλλαγή (POST /api/v1/evaluation/events), όπως προτείνουμε να κάνουν και οι πραγματικοί.
  */
 public class ReferenceSystem implements AutoCloseable {
 
@@ -47,6 +56,12 @@ public class ReferenceSystem implements AutoCloseable {
     private ScheduledExecutorService ticker;
     private int totalFloors;
     private volatile long startMs;
+
+    // Αποστολή γεγονότων στο TS (null = δεν στέλνουμε). Ένα thread, ώστε τα γεγονότα να φτάνουν με τη σειρά τους.
+    private final String eventsUrl;
+    private final HttpJson http = new HttpJson(Duration.ofSeconds(2));
+    private final ExecutorService pusher = Executors.newSingleThreadExecutor();
+    private final Map<String, String> lastSent = new ConcurrentHashMap<>();
 
     /** Μια διαδρομή όπως την καταγράφει ο CC, για τα δικά του metrics. */
     private static final class Ride {
@@ -71,6 +86,12 @@ public class ReferenceSystem implements AutoCloseable {
      * @param doorMs  πόσα ms μένουν ανοιχτές οι πόρτες
      */
     public ReferenceSystem(int port, long floorMs, long doorMs) throws IOException {
+        this(port, floorMs, doorMs, null);
+    }
+
+    /** @param tsUrl διεύθυνση του TS, π.χ. http://127.0.0.1:9000 (null = δεν στέλνουμε γεγονότα) */
+    public ReferenceSystem(int port, long floorMs, long doorMs, String tsUrl) throws IOException {
+        this.eventsUrl = tsUrl == null ? null : tsUrl + EventServer.PATH;
         this.floorMs = floorMs;
         this.doorMs = doorMs;
         this.server = HttpServer.create(new InetSocketAddress(port), 0);
@@ -101,6 +122,7 @@ public class ReferenceSystem implements AutoCloseable {
         }
         elevators.clear();
         rides.clear();
+        lastSent.clear();
         totalFloors = floors;
         startMs = System.currentTimeMillis();
         for (int i = 0; i < totalElevators; i++) {
@@ -113,7 +135,24 @@ public class ReferenceSystem implements AutoCloseable {
             t.setDaemon(true);
             return t;
         });
-        ticker.scheduleAtFixedRate(() -> all.forEach(SimElevator::tick), floorMs, floorMs, TimeUnit.MILLISECONDS);
+        ticker.scheduleAtFixedRate(() -> {
+            all.forEach(SimElevator::tick);
+            sendChanges(all);
+        }, floorMs, floorMs, TimeUnit.MILLISECONDS);
+    }
+
+    /** Για κάθε ανελκυστήρα που άλλαξε όροφο, πόρτες ή κατεύθυνση, στέλνει την κατάστασή του στο TS. */
+    private void sendChanges(List<SimElevator> all) {
+        if (eventsUrl == null) {
+            return;
+        }
+        for (SimElevator e : all) {
+            ElevatorStatus s = e.status();
+            String key = s.currentFloor() + "/" + s.doorState() + "/" + s.direction();
+            if (!key.equals(lastSent.put(s.elevatorId(), key))) {
+                pusher.submit(() -> http.post(eventsUrl, s, StatusOnlyResponse.class));
+            }
+        }
     }
 
     private boolean validFloor(int floor) {
@@ -272,11 +311,13 @@ public class ReferenceSystem implements AutoCloseable {
         }
         server.stop(0);
         httpThreads.shutdownNow();
+        pusher.shutdownNow();
     }
 
     /**
      * Εκκίνηση από τη γραμμή εντολών, π.χ.:
      *   java -cp target/evaluation-system.jar evaluation.reference.ReferenceSystem --port 8080
+     *   (προαιρετικά: --floor-ms 1000 --door-ms 2000 --ts http://127.0.0.1:9000)
      */
     public static void main(String[] args) throws Exception {
         Map<String, String> opt = new LinkedHashMap<>();
@@ -286,9 +327,13 @@ public class ReferenceSystem implements AutoCloseable {
         int port = Integer.parseInt(opt.getOrDefault("port", "8080"));
         long floorMs = Long.parseLong(opt.getOrDefault("floor-ms", "1000"));
         long doorMs = Long.parseLong(opt.getOrDefault("door-ms", "2000"));
-        ReferenceSystem system = new ReferenceSystem(port, floorMs, doorMs);
+        String ts = opt.get("ts"); // π.χ. --ts http://127.0.0.1:9000
+        ReferenceSystem system = new ReferenceSystem(port, floorMs, doorMs, ts);
         System.out.println("Σύστημα αναφοράς στο " + system.url()
                 + " (1 όροφος = " + floorMs + " ms, πόρτες = " + doorMs + " ms)");
+        if (ts != null) {
+            System.out.println("Γεγονότα ανελκυστήρων → " + ts + EventServer.PATH);
+        }
         System.out.println("Ανελκυστήρες: A=" + system.url() + ",B=" + system.url() + ",... (όλοι στο ίδιο port)");
         Thread.currentThread().join(); // τρέχει μέχρι Ctrl+C
     }

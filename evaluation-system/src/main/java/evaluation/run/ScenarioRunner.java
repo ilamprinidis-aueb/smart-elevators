@@ -1,5 +1,6 @@
 package evaluation.run;
 
+import java.io.IOException;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
@@ -10,6 +11,7 @@ import evaluation.api.CentralStatus;
 import evaluation.api.RideResponse;
 import evaluation.client.CentralApi;
 import evaluation.client.ElevatorApi;
+import evaluation.events.EventServer;
 import evaluation.metrics.MetricsCalculator;
 import evaluation.metrics.RunMetrics;
 import evaluation.scenario.Passenger;
@@ -30,6 +32,9 @@ public class ScenarioRunner {
     private final Duration timeout;
     private final boolean lenient;
     private final List<String> warnings = new ArrayList<>();
+    private Integer listenPort;
+    private int eventsReceived;
+    private int eventsRejected;
 
     public ScenarioRunner(CentralApi central, ElevatorApi elevators, long pollIntervalMs, Duration timeout) {
         this(central, elevators, pollIntervalMs, timeout, false);
@@ -42,6 +47,30 @@ public class ScenarioRunner {
         this.pollIntervalMs = pollIntervalMs;
         this.timeout = timeout;
         this.lenient = lenient;
+    }
+
+    /**
+     * Ακούμε και γεγονότα που στέλνουν οι ανελκυστήρες (POST /api/v1/evaluation/events) σε αυτό το port.
+     * Τα γεγονότα και το polling τροφοδοτούν τον ίδιο TripTracker. Με pollIntervalMs = 0 μένουν μόνο τα γεγονότα.
+     */
+    public ScenarioRunner listenOn(int port) {
+        this.listenPort = port;
+        return this;
+    }
+
+    /** Πόσα γεγονότα ήρθαν από τους ανελκυστήρες στην τελευταία εκτέλεση (0 αν δεν ακούγαμε). */
+    public int eventsReceived() {
+        return eventsReceived;
+    }
+
+    /** Πόσα γεγονότα απορρίφθηκαν με 400. */
+    public int eventsRejected() {
+        return eventsRejected;
+    }
+
+    /** Ακούμε γεγονότα; */
+    public boolean listening() {
+        return listenPort != null;
     }
 
     /** Ό,τι παραλείψαμε στην ελαστική λειτουργία, για να τυπωθεί μαζί με τα αποτελέσματα. */
@@ -80,9 +109,12 @@ public class ScenarioRunner {
 
         long start = System.currentTimeMillis();
         TripTracker tracker = new TripTracker();
-        ElevatorPoller poller = new ElevatorPoller(elevators, tracker, pollIntervalMs,
-                () -> System.currentTimeMillis() - start);
-        poller.start();
+        EventServer events = startEventServer(tracker, start);
+        ElevatorPoller poller = null;
+        if (pollIntervalMs > 0) {
+            poller = new ElevatorPoller(elevators, tracker, pollIntervalMs, () -> System.currentTimeMillis() - start);
+            poller.start();
+        }
         try {
             // 3. Στέλνουμε κάθε επιβάτη τη στιγμή που ορίζει το σενάριο.
             for (Passenger p : scenario.passengers()) {
@@ -99,10 +131,17 @@ public class ScenarioRunner {
             // 4. Περιμένουμε να φτάσουν όλοι, ή να λήξει το χρονικό όριο.
             long deadline = start + timeout.toMillis();
             while (!tracker.allArrived() && System.currentTimeMillis() < deadline) {
-                Thread.sleep(Math.max(1, pollIntervalMs / 2));
+                Thread.sleep(Math.max(20, pollIntervalMs / 2));
             }
         } finally {
-            poller.stop();
+            if (poller != null) {
+                poller.stop();
+            }
+            if (events != null) {
+                eventsReceived = events.received();
+                eventsRejected = events.rejected();
+                events.close();
+            }
         }
 
         // 5. Metrics του CC, για σύγκριση με τα δικά μας.
@@ -112,5 +151,21 @@ public class ScenarioRunner {
         }
         return MetricsCalculator.compute(scenario.name(), tracker.trips(),
                 ccMetrics.isOk() ? ccMetrics.body() : null);
+    }
+
+    /** Ξεκινά τον EventServer, αν ζητήθηκε. Κάθε γεγονός γίνεται "φωτογραφία" με την ώρα που ΕΦΤΑΣΕ στο TS. */
+    private EventServer startEventServer(TripTracker tracker, long start) {
+        eventsReceived = 0;
+        eventsRejected = 0;
+        if (listenPort == null) {
+            return null;
+        }
+        try {
+            return new EventServer(listenPort,
+                    status -> tracker.onSnapshot(new Snapshot(System.currentTimeMillis() - start, status)));
+        } catch (IOException e) {
+            throw new IllegalStateException("Δεν μπορώ να ακούσω γεγονότα στο port " + listenPort
+                    + " (" + e.getMessage() + "). Μήπως το χρησιμοποιεί ήδη άλλο πρόγραμμα;");
+        }
     }
 }

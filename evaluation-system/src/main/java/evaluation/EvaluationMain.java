@@ -55,6 +55,9 @@ public final class EvaluationMain {
                 Scenario scenario = ScenarioReader.read(config.scenarioFile());
                 ScenarioRunner runner = new ScenarioRunner(central, elevators, config.pollIntervalMs(),
                         config.timeout(), config.lenient());
+                if (config.listenPort() != null) {
+                    runner.listenOn(config.listenPort());
+                }
                 RunMetrics metrics;
                 try {
                     metrics = runner.run(scenario);
@@ -65,6 +68,9 @@ public final class EvaluationMain {
                     return;
                 }
                 Report.printMetrics(metrics, System.out);
+                if (runner.listening()) {
+                    Report.printEvents(runner.eventsReceived(), runner.eventsRejected(), System.out);
+                }
                 Report.printWarnings(runner.warnings(), System.out);
             }
         }

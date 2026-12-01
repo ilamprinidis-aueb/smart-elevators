@@ -4,6 +4,7 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;
 
+import java.net.ServerSocket;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
@@ -39,6 +40,28 @@ public class ReferenceSystemTest {
             for (CheckResult r : results) {
                 assertTrue(r.id() + ": " + r.message(), r.passed());
             }
+        }
+    }
+
+    @Test
+    public void servesAScenarioWithEventsOnly() throws Exception {
+        int tsPort;
+        try (ServerSocket free = new ServerSocket(0)) { // βρίσκουμε ένα ελεύθερο port για το TS
+            tsPort = free.getLocalPort();
+        }
+        try (ReferenceSystem ref = new ReferenceSystem(0, 20, 80, "http://127.0.0.1:" + tsPort)) {
+            HttpJson http = new HttpJson();
+            // pollIntervalMs = 0: δεν ρωτάμε ποτέ, μαθαίνουμε τα πάντα από τα γεγονότα των ανελκυστήρων.
+            ScenarioRunner runner = new ScenarioRunner(new CentralApi(http, ref.url()),
+                    new ElevatorApi(http, Map.of("A", ref.url(), "B", ref.url())), 0, Duration.ofSeconds(20))
+                    .listenOn(tsPort);
+
+            RunMetrics m = runner.run(ScenarioGenerator.interFloor(8, 2, 2, 8, 1));
+
+            assertEquals(8, m.passengers());
+            assertEquals(0, m.unservedPassengers());
+            assertTrue(runner.eventsReceived() > 0);
+            assertEquals(0, runner.eventsRejected());
         }
     }
 

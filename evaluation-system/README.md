@@ -11,7 +11,7 @@
 
 ```bash
 cd evaluation-system
-mvn test       # 28 tests, πάνω σε ψεύτικους servers και στο σύστημα αναφοράς
+mvn test       # 34 tests, πάνω σε ψεύτικους servers και στο σύστημα αναφοράς
 mvn package    # φτιάχνει το target/evaluation-system.jar
 ```
 
@@ -36,6 +36,45 @@ java -jar target/evaluation-system.jar --mode evaluate --scenario scenarios/up-p
 γίνεται **προειδοποίηση** και το σενάριο τρέχει με όσα υπάρχουν: `POST /central/requests` για τους επιβάτες
 και `GET /elevators/{id}/status` για να βλέπουμε πότε μπαίνουν και πότε φτάνουν. Οι προειδοποιήσεις
 τυπώνονται κάτω από τα αποτελέσματα, ώστε να φαίνεται τι **δεν** ελέγχθηκε.
+
+## Γεγονότα από τους ανελκυστήρες (`--listen`)
+
+Το μάθημα ζητά το TS να δέχεται REST **από** τους ανελκυστήρες. Με `--listen <port>` το TS ανοίγει το
+`POST /api/v1/evaluation/events` και οι ανελκυστήρες του στέλνουν μόνοι τους την κατάστασή τους σε κάθε αλλαγή.
+Τα γεγονότα και το polling τροφοδοτούν τον ίδιο `TripTracker`· με `--poll 0` μένουν **μόνο** τα γεγονότα.
+
+Δοκιμή με το σύστημα αναφοράς, που στέλνει γεγονότα όταν του δοθεί `--ts`. Σε ένα τερματικό:
+
+```bash
+java -cp target/evaluation-system.jar evaluation.reference.ReferenceSystem --port 8090 --ts http://127.0.0.1:9000
+```
+
+Σε άλλο:
+
+```bash
+java -jar target/evaluation-system.jar --mode evaluate --scenario scenarios/up-peak-small.csv --listen 9000 --poll 0 --cc http://127.0.0.1:8090 --elevators A=http://127.0.0.1:8090,B=http://127.0.0.1:8090,C=http://127.0.0.1:8090,D=http://127.0.0.1:8090
+```
+
+Στα αποτελέσματα εμφανίζεται η γραμμή `γεγονότα ανελκυστήρων N (απορρίφθηκαν M)`.
+
+### Πρόταση για το `api-specification.md` (για συζήτηση με την ομάδα)
+
+> ## 5. Σύστημα Αξιολόγησης (TS)
+>
+> ### 5.1. Αναφορά Κατάστασης Ανελκυστήρα
+> `POST /api/v1/evaluation/events`
+>
+> * **Τι κάνει:** Ο ανελκυστήρας ενημερώνει το TS κάθε φορά που αλλάζει όροφο, κατάσταση πόρτας ή κατεύθυνση.
+> * **Ποιος το στέλνει:** `EC`
+> * **Τι δέχεται (Request Body):** ό,τι επιστρέφει το `GET /api/v1/elevators/{id}/status` (§3.3).
+>   Υποχρεωτικά: `elevatorId` (`String`), `currentFloor` (`int`), `doorState` (`String`).
+> * **Τι επιστρέφει:** `200 OK` ή `400 Bad Request`, με σώμα `{"status": 200}` ή `{"status": 400}`.
+> * **Διεύθυνση του TS:** δίνεται στον ανελκυστήρα κατά την εκκίνηση (π.χ. όρισμα `--ts http://localhost:9000`).
+>   Αν δεν δοθεί, ο ανελκυστήρας δεν στέλνει τίποτα. Αν το TS δεν απαντήσει, ο ανελκυστήρας συνεχίζει κανονικά.
+
+Ο ανελκυστήρας της ομάδας ήδη φτιάχνει αυτό το JSON για το `GET /status` (`ElevatorStatusResponse`)
+και ήδη στέλνει REST προς τον CC (`elevatorpackage.CentralClient`). Άρα χρειάζεται μόνο μια κλήση
+`POST` στο TS όταν αλλάζει όροφο ή πόρτα.
 
 ## Δοκιμή στο σύστημα της ομάδας (μία εντολή)
 
@@ -101,6 +140,7 @@ java -cp target/evaluation-system.jar evaluation.scenario.ScenarioGenerator scen
 | `scenario` | `Passenger`, `Scenario`, `ScenarioReader` (CSV), `ScenarioGenerator` (σενάρια με seed) |
 | `reference` | `ReferenceSystem`, `SimElevator`: σύστημα αναφοράς / baseline |
 | `run` | `ScenarioRunner`, `ElevatorPoller` (polling σε δικό του thread), `TripTracker`, `Trip`, `Snapshot` |
+| `events` | `EventServer`: δέχεται γεγονότα ΑΠΟ τους ανελκυστήρες (`POST /api/v1/evaluation/events`) |
 | `metrics` | `MetricsCalculator`, `RunMetrics` |
 | `report` | `Report`: εκτύπωση αποτελεσμάτων |
 
@@ -155,7 +195,19 @@ java -cp target/evaluation-system.jar evaluation.scenario.ScenarioGenerator scen
   Το script πλέον διαγράφει ρητά τους ανελκυστήρες πριν τους ξαναξεκινήσει.
 - **Επίδραση στους άλλους:** καμία, όλα είναι μέσα στο `evaluation-system/`.
 
+### [2026-11-30] Γεγονότα από τους ανελκυστήρες προς το TS
+- **Τι:** νέα κλάση `EventServer` (`POST /api/v1/evaluation/events`), επιλογές `--listen` και `--poll 0`,
+  αποστολή γεγονότων από το σύστημα αναφοράς (`--ts`), πρόταση για το spec και 6 νέα tests (σύνολο 34).
+- **Γιατί:** ελάχιστη απαίτηση του μαθήματος: «τυποποιημένη διεπαφή REST … από ανελκυστήρες». Ως τώρα το TS μόνο ρωτούσε.
+- **Σχεδιαστική επιλογή:** το σώμα του γεγονότος είναι **ίδιο** με το `GET /status`, ώστε η ομάδα των ανελκυστήρων
+  να μη χρειάζεται νέα δομή, και το TS να το επεξεργάζεται όπως μια απάντηση του polling.
+- **Μικρή αλλαγή στον `TripTracker`:** θυμάται την τελευταία κατάσταση κάθε ανελκυστήρα. Αν ένας επιβάτης ζητήσει
+  ανελκυστήρα που είναι ήδη στον όροφό του με ανοιχτές πόρτες, μπαίνει αμέσως. Με γεγονότα αυτό είναι απαραίτητο:
+  αν δεν αλλάξει τίποτα, δεν έρχεται νέο γεγονός.
+- **Επίδραση στους άλλους:** καμία ακόμα. Για να στέλνουν οι πραγματικοί ανελκυστήρες, πρέπει να συμφωνηθεί η πρόταση για το spec.
+
 ## Τι απομένει
+- Συμφωνία της ομάδας στην πρόταση για το spec και αποστολή γεγονότων από τον πραγματικό ανελκυστήρα
 - Αναφορά σε αρχείο `.csv` και επαναλήψεις σεναρίου (μέσος όρος 3 εκτελέσεων)
-- Endpoint στο TS για γεγονότα από τους ανελκυστήρες (απαίτηση του μαθήματος)
+- Κάλυψη κώδικα (JaCoCo), CheckStyle και SpotBugs
 - Αυστηρό σενάριο πάνω στον CC της ομάδας, μόλις αποκτήσει `/status`, `/config`, `/metrics`

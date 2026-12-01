@@ -16,7 +16,8 @@ public record RunConfig(
         Path scenarioFile,
         Duration timeout,
         long pollIntervalMs,
-        boolean lenient) {
+        boolean lenient,
+        Integer listenPort) {
 
     public static final String USAGE = String.join("\n",
             "Χρήση: java -jar evaluation-system.jar --cc <url> [επιλογές]",
@@ -25,7 +26,8 @@ public record RunConfig(
             "  --mode conformance|evaluate (προεπιλογή: conformance)",
             "  --scenario <αρχείο.csv>    σενάριο (υποχρεωτικό για evaluate)",
             "  --timeout <δευτερόλεπτα>   μέγιστη διάρκεια σεναρίου (προεπιλογή: 600)",
-            "  --poll <ms>                κάθε πόσο ρωτάμε τους ανελκυστήρες (προεπιλογή: 1000)",
+            "  --poll <ms>                κάθε πόσο ρωτάμε τους ανελκυστήρες (προεπιλογή: 1000, 0 = καθόλου)",
+            "  --listen <port>            ακούμε γεγονότα από τους ανελκυστήρες στο POST /api/v1/evaluation/events",
             "  --lenient                  σενάριο και σε CC χωρίς /status, /config, /metrics (μόνο προειδοποιήσεις)");
 
     /** Διαβάζει τα ορίσματα της main. Πετάει IllegalArgumentException με κατανοητό μήνυμα αν κάτι λείπει. */
@@ -63,14 +65,21 @@ public record RunConfig(
             throw new IllegalArgumentException("Η λειτουργία evaluate χρειάζεται --scenario");
         }
 
+        long poll = Long.parseLong(options.getOrDefault("poll", "1000"));
+        Integer listen = options.containsKey("listen") ? Integer.valueOf(options.get("listen")) : null;
+        if (poll <= 0 && listen == null) {
+            throw new IllegalArgumentException("Με --poll 0 δεν ρωτάμε τους ανελκυστήρες, οπότε χρειάζεται --listen <port>");
+        }
+
         return new RunConfig(
                 stripSlash(cc),
                 parseElevators(options.getOrDefault("elevators", "")),
                 mode,
                 scenario,
                 Duration.ofSeconds(Long.parseLong(options.getOrDefault("timeout", "600"))),
-                Long.parseLong(options.getOrDefault("poll", "1000")),
-                lenient);
+                poll,
+                lenient,
+                listen);
     }
 
     /** "A=http://h:8081,B=http://h:8082" → {A: http://h:8081, B: http://h:8082} */

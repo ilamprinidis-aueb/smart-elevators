@@ -46,6 +46,18 @@ public class TripTrackerTest {
     }
 
     @Test
+    public void boardsAtOnceWhenTheElevatorIsAlreadyThereWithOpenDoors() {
+        // Με γεγονότα δεν έρχεται νέα "φωτογραφία" αν τίποτα δεν αλλάξει, οπότε μετράει η τελευταία γνωστή.
+        TripTracker tracker = new TripTracker();
+        tracker.onSnapshot(at(500, "B", 0, "OPEN"));
+        Trip trip = new Trip(new Passenger(1, 0, 0, 5), "B", 1000, 200, 3);
+
+        tracker.register(trip);
+
+        assertEquals(Long.valueOf(1000), trip.t1()); // μπήκε τη στιγμή του αιτήματος
+    }
+
+    @Test
     public void rejectedRequestsDoNotBlockTheEnd() {
         TripTracker tracker = new TripTracker();
         tracker.register(new Trip(new Passenger(1, 0, 0, 999), null, 0, 400, 3));

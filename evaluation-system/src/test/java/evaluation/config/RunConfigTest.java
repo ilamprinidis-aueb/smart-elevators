@@ -46,6 +46,19 @@ public class RunConfigTest {
         assertEquals(Mode.EVALUATE, lenient.mode()); // το --lenient δεν "έφαγε" το επόμενο όρισμα
     }
 
+    @Test
+    public void readsTheEventPort() {
+        RunConfig c = RunConfig.parse(new String[] { "--cc", "http://localhost:8080", "--listen", "9000", "--poll", "0" });
+
+        assertEquals(Integer.valueOf(9000), c.listenPort());
+        assertEquals(0, c.pollIntervalMs());
+    }
+
+    @Test(expected = IllegalArgumentException.class)
+    public void noPollingNeedsEvents() {
+        RunConfig.parse(new String[] { "--cc", "http://localhost:8080", "--poll", "0" });
+    }
+
     @Test(expected = IllegalArgumentException.class)
     public void ccIsRequired() {
         RunConfig.parse(new String[] { "--mode", "conformance" });
