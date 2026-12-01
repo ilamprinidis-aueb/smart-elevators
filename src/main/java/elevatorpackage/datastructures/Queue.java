@@ -1,4 +1,4 @@
-package datastructures;
+package elevatorpackage.datastructures;
 
 public class Queue<T> {
     private static final int STANDARD_MAX_N = 1000; //if the MAX_N of queue is not specified
@@ -26,7 +26,6 @@ public class Queue<T> {
     //If queue was full then it would throw an exception
     //The same goes with first variable
 
-    @SuppressWarnings("unchecked")
     public Queue() { 
         this(STANDARD_MAX_N);
         //if the MAX_N is not specified then the program calls the constructor with STANDARD_MAX_N
