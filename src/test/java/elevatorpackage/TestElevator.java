@@ -50,7 +50,7 @@ public class TestElevator {
     @Test
     public void testMoveUpDown() {
         // Test manual movement step-by-step (up to floor 1 and back down to 0)
-        int moves = (int) (Elevator.getHeightBetweenFloors() / dElevator.getSpeed() + 1) * Elevator.getFps();
+        int moves = (int) (Elevator.heightBetweenFloors / dElevator.getSpeed() + 1) * Elevator.fps;
         for (int i = 0; i < moves; i++) {
             dElevator.moveTowards(1);
         }
@@ -66,14 +66,15 @@ public class TestElevator {
     public void testReachDestination() throws InterruptedException {
         // Test full trip using the elevator's background thread
         dElevator.addTargetFloor(3, 3);
-        Thread.sleep(700);
 
+        Thread.sleep((int) (Elevator.heightBetweenFloors * 3 / dElevator.getSpeed()) * Elevator.oneSecond + 150);
         // For 3 floors (9m) at 2 m/s it takes 4.5 "virtual" seconds.
         // With oneSecond = 50ms, travel takes ~225ms + 300ms for doors = ~525ms.
         // We wait 700ms to be sure it arrived and closed the doors.
+
         Assert.assertEquals("failure: elevator did not reach floor 3", 3, dElevator.getFloor());
         Assert.assertEquals("failure: direction should be IDLE", Elevator.Direction.IDLE, dElevator.getDirection());
-        Assert.assertEquals("failure: wrong altitude at destination", 3 * Elevator.getHeightBetweenFloors(), dElevator.getAltitude(), 0.01);
+        Assert.assertEquals("failure: wrong altitude at destination", 3 * Elevator.heightBetweenFloors, dElevator.getAltitude(), 0.01);
     }
 
     @Test
@@ -93,10 +94,10 @@ public class TestElevator {
         dElevator.addTargetFloor(3, 2);
         Thread.sleep(400);
         Assert.assertTrue("failure:problem with full trip",dElevator.getFloor()==3);
-        Assert.assertEquals("failure: wrong altitude at destination", 3 * Elevator.getHeightBetweenFloors(), dElevator.getAltitude(), 0.01);
+        Assert.assertEquals("failure: wrong altitude at destination", 3 * Elevator.heightBetweenFloors, dElevator.getAltitude(), 0.01);
         Thread.sleep(500);
         Assert.assertTrue("failure:problem with full trip",dElevator.getFloor()==2);
-        Assert.assertEquals("failure: wrong altitude at destination", 2 * Elevator.getHeightBetweenFloors(), dElevator.getAltitude(), 0.01);
+        Assert.assertEquals("failure: wrong altitude at destination", 2 * Elevator.heightBetweenFloors, dElevator.getAltitude(), 0.01);
     }
     @Test
     public void testStopTerminatesElevatorCleanly() throws InterruptedException{

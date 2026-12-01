@@ -20,40 +20,32 @@ public class Elevator implements Runnable {
         OVERLOADED
     };
 
-    public static int oneSecond; //.sleep(1000) is equal to one second
-    private static double heightBetweenFloors; //meters
-    private static int fps; //how many times the elevator will change position in 1 second 
+    public static int oneSecond = 1000; //.sleep(1000) is equal to one second
+    static double heightBetweenFloors = 3; //meters
+    static int fps = 30; //how many times the elevator will change position in 1 second 
 
     private Cage cage;
     private Motor motor;
     private Door door;
     private String elevatorID;
-    private Queue<Pair<Integer, Integer>> targetFloorQueue = new Queue<>();
+    private Queue<Integer> targetFloorQueue = new Queue<>();
     private volatile int floor; //last floor the elevator was
-    private volatile double altitude; //meters
+    private volatile ElevatorPosition altitude; //meters
     private volatile int targetFloor; //-1 means there is no target floor
     private volatile Direction direction;
     private volatile OperatingState operatingState;
-    private volatile boolean pickingUp; 
+    private volatile boolean running;
     private volatile boolean stopped;
-    private volatile boolean running = true;
 
     private ElevatorServer server;
     private CentralClient client;
 
-    static {
-        oneSecond = 1000;
-        heightBetweenFloors = 3;
-        fps = 30;
-    }
-
     {
         floor = 0;
-        altitude = 0;
+        altitude = new ElevatorPosition(0);
         direction = Direction.IDLE;
         operatingState = OperatingState.NORMAL;
         targetFloor = Integer.MAX_VALUE;
-        pickingUp = false;
         stopped = true;
     }
 
@@ -72,10 +64,10 @@ public class Elevator implements Runnable {
     }
     public Elevator(double width, double length, double height, double speed, String elevatorId) {
         this.elevatorID = elevatorId;
-        int port = 8081 + (int)elevatorId.charAt(0) - (int)('A'); //XXX
+        int port = 8081 + (int)elevatorId.charAt(0) - (int)('A');
         cage = new Cage(width, length, height);
-        motor = new Motor(speed);
         door = new Door();
+        motor = new Motor(speed, altitude, door, oneSecond);
 
         server = new ElevatorServer(this, port, elevatorID);
 
@@ -98,6 +90,7 @@ public class Elevator implements Runnable {
 
     @Override
     public void run() {
+        running = true;
         while(running) {
             checkState();
         }
@@ -141,15 +134,8 @@ public class Elevator implements Runnable {
         //if currently there is no target floor but there are target floors in the queue
         //then the target floor becomes the front of the queue and removes this floor from the queue
         if(targetFloor == Integer.MAX_VALUE && !targetFloorQueue.empty()) {
-            if(pickingUp == false) {
-                targetFloor = targetFloorQueue.front().first;
-                pickingUp = true;
-            }
-            else {
-                targetFloor = targetFloorQueue.front().second;
-                targetFloorQueue.pop();
-                pickingUp = false;
-            }
+            targetFloor = targetFloorQueue.front();
+            targetFloorQueue.pop();
 
             if(targetFloor > floor) { //choose Direction
                 stopped = false;
@@ -162,8 +148,8 @@ public class Elevator implements Runnable {
             else { //the target floor is the current floor
                 direction = Direction.IDLE;
                 targetFloor = Integer.MAX_VALUE;
-                if(stopped) { //If someone calls an elevator who is already in the current floor
-                    openDoors();
+                if(stopped) {
+                    motor.openDoors();
                 }
             }
         }
@@ -175,7 +161,7 @@ public class Elevator implements Runnable {
     private void move() {
         switch (direction) {
             case UP:
-                if(altitude < targetFloor * heightBetweenFloors) {
+                if(altitude.getPosition() < targetFloor * heightBetweenFloors) {
                     moveTowards(1);
                 }
                 else { //the Elevator reached its destination
@@ -183,7 +169,7 @@ public class Elevator implements Runnable {
                 }
                 break;
             case DOWN:
-                if(altitude > targetFloor * heightBetweenFloors) {
+                if(altitude.getPosition() > targetFloor * heightBetweenFloors) {
                     moveTowards(-1);
                 }
                 else { //the Elevator reached its destination
@@ -199,47 +185,26 @@ public class Elevator implements Runnable {
         }
     }
 
-    public void moveTowards(int dir) { //if dir == -1 it moves downwards, if it is 1 it moves upwards
-        altitude += motor.getSpeed() / fps * dir;
+    void moveTowards(int dir) { //if dir == -1 it moves downwards, if it is 1 it moves upwards
+        motor.moveElevator(dir, fps);
+        updateFloor(dir);
+        elevatorSleep((int) (oneSecond / fps));
+    }
 
-        if(Math.abs(altitude - floor*heightBetweenFloors) >= heightBetweenFloors) { //if it reached a new floor, we update the floor variable
+    private synchronized void updateFloor(int dir) {
+        if(Math.abs(altitude.getPosition() - floor*heightBetweenFloors) >= heightBetweenFloors) { //if it reached a new floor, we update the floor variable
             floor += dir;
             System.out.println("Elevator " + elevatorID + " is in floor " + floor);
         }
-
-        elevatorSleep((int) (oneSecond / fps));
-        //if the elevator moves 4 times in one second and its speed is 2m/s then
-        //the Thread should sleep for one second / 4 each time
-        //and the elevator should move 2 / 4 each time
     }
 
-    public void reachedDestination() {
-        altitude = targetFloor * heightBetweenFloors;
+    private void reachedDestination() {
+        altitude.setPosition(targetFloor * heightBetweenFloors);
         floor = targetFloor;
         targetFloor = Integer.MAX_VALUE;
         direction = Direction.IDLE;
         System.out.println("Elevator " + elevatorID + " reached destination floor " + floor);
-        openDoors();
-    }
-
-    private void openDoors() {
-        door.setDoorStatus(Door.DoorStatus.OPENING);
-        System.out.println("Elevator's doors opening");
-        elevatorSleep(2 * oneSecond);
-
-        door.setDoorStatus(Door.DoorStatus.OPEN);
-        System.out.println("Elevator's doors open");
-        elevatorSleep(4 * oneSecond);
-
-        door.setDoorStatus(Door.DoorStatus.CLOSING);
-        System.out.println("Elevator's doors closing");
-        if(targetFloorQueue.empty()) {
-            stopped = true;
-        }
-        elevatorSleep(2 * oneSecond);
-
-        door.setDoorStatus(Door.DoorStatus.CLOSE);
-        System.out.println("Elevator's doors close");
+        motor.openDoors();
     }
 
     private void elevatorSleep(int timeInMS) {
@@ -255,29 +220,30 @@ public class Elevator implements Runnable {
         return elevatorID;
     }
 
-    public int getFloor() {
+    public synchronized int getFloor() {
         return floor;
     }
 
-    public Direction getDirection() {
+    public synchronized Direction getDirection() {
         return direction;
     }
 
-    public OperatingState getOperatingState() {
+    public synchronized OperatingState getOperatingState() {
         return operatingState;
     }
 
-    public void setOperatingState(OperatingState operatingState){
+    public synchronized void setOperatingState(OperatingState operatingState){
         this.operatingState=operatingState;
     }
 
-    public Door.DoorStatus getDoorStatus() {
+    public synchronized Door.DoorStatus getDoorStatus() {
         return door.getDoorStatus();
     }
 
     public synchronized void addTargetFloor(int fromFloor, int targetFloor) {
         try {
-            targetFloorQueue.push(new Pair<>(fromFloor, targetFloor));
+            targetFloorQueue.push(fromFloor);
+            targetFloorQueue.push(targetFloor);
         }
         catch (IllegalStateException e) {
             System.out.println(e);
@@ -294,26 +260,18 @@ public class Elevator implements Runnable {
     }
 
     public synchronized double getAltitude() {
-        return altitude;
+        return altitude.getPosition();
     }
 
     public double getSpeed() {
         return motor.getSpeed();
     }
 
-    public String getStatus() {
+    public synchronized String getStatus() {
         return elevatorID + " " + direction.name() + " " + door.getDoorStatus().name();
     }
 
-    public static int getFps() {
-        return fps;
-    }
-
-    public static double getHeightBetweenFloors() {
-        return heightBetweenFloors;
-    }
-
-    public void stop() {
+    public synchronized void stop() {
         running = false;
         server.stop();
         return;
