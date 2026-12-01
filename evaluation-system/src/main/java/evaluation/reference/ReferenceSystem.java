@@ -281,11 +281,14 @@ public class ReferenceSystem implements AutoCloseable {
                 reply(ex, 200, e.status());
             } else if (action.equals("stops") && ex.getRequestMethod().equals("POST")) {
                 JsonNode body = JSON.readTree(ex.getRequestBody());
-                if (!body.path("targetFloor").isInt() || !validFloor(body.get("targetFloor").asInt())) {
+                if (!body.path("sourceFloor").isInt() || !body.path("destinationFloor").isInt()
+                        || !validFloor(body.get("sourceFloor").asInt())
+                        || !validFloor(body.get("destinationFloor").asInt())) {
                     reply(ex, 400, Map.of("status", 400));
                     return;
                 }
-                e.addStop(body.get("targetFloor").asInt());
+                e.addStop(body.get("sourceFloor").asInt());      // πρώτα παίρνει τον επιβάτη
+                e.addStop(body.get("destinationFloor").asInt()); // μετά τον αφήνει
                 reply(ex, 200, Map.of("status", 200));
             } else {
                 reply(ex, 404, Map.of("status", 404));

@@ -72,7 +72,7 @@ java -jar evaluation-system/target/evaluation-system.jar \
 | C6 | `POST /central/requests` με χαλασμένο JSON | 400 |
 | C7 | `GET /central/metrics` | 200, όλα τα 4 πεδία υπάρχουν και είναι ≥ 0 |
 | E1 | `GET /elevators/{id}/status` | 200, όλα τα 7 πεδία, σωστές τιμές στα enum (`direction`, `doorState`…) |
-| E2 | `POST /elevators/{id}/stops` με `{targetFloor: 3}` | 200, και μετά από λίγο το `nextStops` περιέχει το 3 |
+| E2 | `POST /elevators/{id}/stops` με `{sourceFloor: 0, destinationFloor: 3}` | 200, και μετά από λίγο το `nextStops` περιέχει το 3 |
 | E3 | `POST /elevators/{id}/stops` με αρνητικό όροφο (υπόγειο) | 200 (το spec επιτρέπει υπόγεια) |
 
 Γιατί έχει αξία: όταν δύο ομάδες ενώσουν τα συστήματά τους, το πιο συχνό πρόβλημα είναι ένα πεδίο

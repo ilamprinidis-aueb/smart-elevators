@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Επίδειξη του TS πάνω στο πραγματικό σύστημα της ομάδας, με μία εντολή:
-#   1. ξεκινά τον CC και 2 ανελκυστήρες (a, b) από τα jar της ομάδας,
+#   1. ξεκινά τον CC και 2 ανελκυστήρες (A, B) από τα jar της ομάδας,
 #   2. τρέχει τον έλεγχο συμμόρφωσης (REST endpoints του spec),
 #   3. τρέχει το σενάριο scenarios/team-demo.csv με --lenient,
 #   4. κλείνει όλα τα προγράμματα στο τέλος (και με Ctrl+C).
@@ -47,14 +47,14 @@ java -jar "$TEAM_JARS/central-control.jar" >"$LOGS/cc.log" 2>&1 &
 PIDS+=($!)
 sleep 2   # ο CC πρέπει να ακούει πριν ξεκινήσουν οι ανελκυστήρες, γιατί αυτοί δηλώνονται σε αυτόν
 
-echo "== Ξεκινούν οι ανελκυστήρες a (8081) και b (8082)"
+echo "== Ξεκινούν οι ανελκυστήρες A (8081) και B (8082)"
 java -jar "$TEAM_JARS/elevator.jar" 3 3 3 2 A >"$LOGS/elevator-a.log" 2>&1 &
 PIDS+=($!)
 java -jar "$TEAM_JARS/elevator.jar" 3 3 3 2 B >"$LOGS/elevator-b.log" 2>&1 &
 PIDS+=($!)
 sleep 3
 
-ELEVATORS="a=http://localhost:8081,b=http://localhost:8082"
+ELEVATORS="A=http://localhost:8081,B=http://localhost:8082"
 
 echo
 echo "== 1/2 Έλεγχος συμμόρφωσης"
@@ -67,8 +67,8 @@ echo "== Επανεκκίνηση ανελκυστήρων, για να ξεκι
 kill "${PIDS[1]}" "${PIDS[2]}" 2>/dev/null
 sleep 1
 # Τους διαγράφουμε ρητά από τον CC (endpoint της ομάδας, εκτός spec). Ο έλεγχος υγείας του CC κάποιες φορές
-# αφήνει έναν στη λίστα, και τότε η νέα δήλωση τον γράφει δεύτερη φορά: π.χ. [a, a, b] και ο a παίρνει 2/3 των επιβατών.
-for id in a b; do
+# αφήνει έναν στη λίστα, και τότε η νέα δήλωση τον γράφει δεύτερη φορά: π.χ. [A, A, B] και ο A παίρνει 2/3 των επιβατών.
+for id in A B; do
     curl -s -o /dev/null -X DELETE "http://localhost:8080/api/v1/central/elevators/$id"
 done
 sleep 1

@@ -24,10 +24,10 @@ public final class ElevatorChecks {
         List<Check> checks = new ArrayList<>();
         for (String id : ec.ids()) {
             checks.add(Check.of("E1-" + id, "GET /elevators/" + id + "/status → 200 με τα 7 πεδία", () -> statusCheck(ec, id)));
-            checks.add(Check.of("E2-" + id, "POST /elevators/" + id + "/stops (όροφος 3) → 200", () ->
-                    CentralChecks.expectCode("E2-" + id, "POST /elevators/" + id + "/stops", ec.addStop(id, 3), 200)));
-            checks.add(Check.of("E3-" + id, "POST /elevators/" + id + "/stops (υπόγειο -1) → 200", () ->
-                    CentralChecks.expectCode("E3-" + id, "POST /elevators/" + id + "/stops (υπόγειο)", ec.addStop(id, -1), 200)));
+            checks.add(Check.of("E2-" + id, "POST /elevators/" + id + "/stops (0→3) → 200", () ->
+                    CentralChecks.expectCode("E2-" + id, "POST /elevators/" + id + "/stops", ec.addStop(id, 0, 3), 200)));
+            checks.add(Check.of("E3-" + id, "POST /elevators/" + id + "/stops (0→υπόγειο -1) → 200", () ->
+                    CentralChecks.expectCode("E3-" + id, "POST /elevators/" + id + "/stops (υπόγειο)", ec.addStop(id, 0, -1), 200)));
         }
         return checks;
     }

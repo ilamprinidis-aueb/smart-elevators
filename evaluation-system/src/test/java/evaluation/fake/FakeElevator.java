@@ -49,11 +49,12 @@ public class FakeElevator implements AutoCloseable {
         } else if (path.endsWith("/stops") && "POST".equals(ex.getRequestMethod())) {
             try {
                 JsonNode body = JSON.readTree(ex.getRequestBody());
-                if (!body.path("targetFloor").isInt()) {
+                if (!body.path("sourceFloor").isInt() || !body.path("destinationFloor").isInt()) {
                     reply(ex, 400, "{\"status\":400}");
                     return;
                 }
-                addStop(body.get("targetFloor").asInt());
+                addStop(body.get("sourceFloor").asInt());
+                addStop(body.get("destinationFloor").asInt());
                 reply(ex, 200, "{\"status\":200}");
             } catch (IOException e) {
                 reply(ex, 400, "{\"status\":400}");

@@ -184,7 +184,7 @@ results/                          ← αποτελέσματα εκτελέσε�
 | `StatusOnlyResponse` | κάθε απάντηση `{"status": 200}` | `int status` |
 | `CentralStatus` | `GET /central/status` | `String status, int timestamp` |
 | `CentralMetrics` | `GET /central/metrics` | `int averageWaitTimeSeconds, int averageJourneyTimeSeconds, int maxWaitTimeSeconds, int overloadedRejections` |
-| `StopRequest` | σώμα `POST /elevators/{id}/stops` | `int targetFloor` |
+| `StopRequest` | σώμα `POST /elevators/{id}/stops` | `int sourceFloor, int destinationFloor` |
 | `ElevatorStatus` | `GET /elevators/{id}/status` | `String elevatorId, operatingState, int currentFloor, String direction, doorState, float currentWeightKg, int[] nextStops` |
 | `ApiResult<T>` | *(δικό μας)* το «φάκελο» κάθε απάντησης | `int httpCode, T body, String rawBody, long latencyMs` |
 

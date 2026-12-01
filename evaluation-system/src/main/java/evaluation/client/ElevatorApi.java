@@ -30,8 +30,8 @@ public class ElevatorApi {
         return http.get(url(id) + "/status", ElevatorStatus.class);
     }
 
-    public ApiResult<StatusOnlyResponse> addStop(String id, int targetFloor) {
-        return http.post(url(id) + "/stops", new StopRequest(targetFloor), StatusOnlyResponse.class);
+    public ApiResult<StatusOnlyResponse> addStop(String id, int sourceFloor, int destinationFloor) {
+        return http.post(url(id) + "/stops", new StopRequest(sourceFloor, destinationFloor), StatusOnlyResponse.class);
     }
 
     private String url(String id) {
