@@ -1,5 +1,5 @@
 package centralelements;
-/* 
+/*
 import java.io.IOException;
 import java.net.URI;
 import java.net.http.HttpClient;
@@ -19,12 +19,12 @@ public class TestDispatchServer {
     private CentralServer server;
     private HttpClient client;
     private final ObjectMapper mapper = new ObjectMapper();
-    
+
     private static final int TEST_PORT = 8086;
     private static final String BASE_URL = "http://localhost:" + TEST_PORT;
     private static final String ENDPOINT = BASE_URL + "/api/v1/central/requests";
     private final String validJson = "{\"sourceFloor\":1,\"destinationFloor\":5}";
-   
+
     //A fresh server is started and the client that plays the role of the elavators is created
     @Before
     public void setup() throws IOException {
@@ -54,7 +54,7 @@ public class TestDispatchServer {
 
 
     //Normal work:a valid json returns status 200 and an assigned elevator
-    @Test 
+    @Test
     public void testValidPostRequest() throws Exception {
         HttpResponse<String> response = send ("POST", ENDPOINT, validJson);
         Assert.assertEquals("failure - wrong http status", 200, response.statusCode());
@@ -67,7 +67,7 @@ public class TestDispatchServer {
 
 
     //The response must be json encoded in utf-8
-    @Test 
+    @Test
     public void testResponseContentType() throws Exception {
         HttpResponse<String>response = send("POST", ENDPOINT, validJson);
         String contentType = response.headers().firstValue("Content-Type").orElse("");
@@ -77,7 +77,7 @@ public class TestDispatchServer {
 
 
     //Two requests in a row, the server must keep working after the first one
-    @Test 
+    @Test
     public void testMultipleRequests() throws Exception {
         HttpResponse<String>first = send("POST", ENDPOINT, validJson);
         HttpResponse<String>second = send("POST",ENDPOINT, "{\"sourceFloor\":3,\"destinationFloor\":0}");
@@ -89,7 +89,7 @@ public class TestDispatchServer {
 
 
     //The next three tests check that status 400 is returned fo malformed json, empty body and work field type
-    @Test 
+    @Test
     public void testMalformedJson() throws Exception {
         HttpResponse<String>response = send("POST", ENDPOINT, "{this is not json");
         Assert.assertEquals("failure - malformed json should give 400", 400, response.statusCode());
@@ -100,14 +100,14 @@ public class TestDispatchServer {
     }
 
 
-    @Test 
+    @Test
     public void testEmptyBody() throws Exception {
         HttpResponse<String>response = send("POST",ENDPOINT, "");
         Assert.assertEquals("failure - empty body should give 400", 400, response.statusCode());
     }
 
 
-    @Test 
+    @Test
     public void testWrongFieldType() throws Exception {
         HttpResponse<String>response = send("POST", ENDPOINT, "{\"sourceFloor\":\"abc\",\"destinationFloor\":5}");
         Assert.assertEquals("failure - wrong field type should give 400",  400, response.statusCode());
@@ -115,8 +115,8 @@ public class TestDispatchServer {
 
 
 
-    //Only POST is accepted, so a GET returns status 400 inside the body 
-    @Test 
+    //Only POST is accepted, so a GET returns status 400 inside the body
+    @Test
     public void testGetMethodNotAllowed() throws Exception {
         HttpResponse<String>response = send("GET", ENDPOINT, null);
         CentralServer.ElevatorResponse res = mapper.readValue(response.body(), CentralServer.ElevatorResponse.class);
@@ -127,7 +127,7 @@ public class TestDispatchServer {
 
 
     //A path tha does not exist is not handled by the server context
-    @Test 
+    @Test
     public void testUnknownEndpoint() throws Exception {
         HttpResponse<String>response = send("POST", BASE_URL + "/api/v1/unknown",validJson);
         Assert.assertEquals("failure - unknown path should give 404", 404, response.statusCode());
@@ -143,4 +143,4 @@ public class TestDispatchServer {
     }
 }
 
-*/ //TODO
+*/ // TODO
