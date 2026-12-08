@@ -2,6 +2,7 @@
 package centralelements.Handlers;
 
 import centralelements.DispatchAlgorithm;
+import centralelements.SystemState;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.sun.net.httpserver.HttpExchange;
 import com.sun.net.httpserver.HttpHandler;
@@ -13,9 +14,11 @@ import java.nio.charset.StandardCharsets;
 /** DispatchHandler Handler that handles requests from the floor-ui. See api-specification.md */
 public class DispatchHandler implements HttpHandler {
   DispatchAlgorithm dispatchAlgorithm;
+  SystemState state;
 
-  public DispatchHandler(DispatchAlgorithm dispatchAlgorithm) {
+  public DispatchHandler(DispatchAlgorithm dispatchAlgorithm, SystemState state) {
     this.dispatchAlgorithm = dispatchAlgorithm;
+    this.state = state;
   }
 
   ObjectMapper mapper = new ObjectMapper(); // Reuse one instance across requests (thread-safe)
@@ -35,18 +38,36 @@ public class DispatchHandler implements HttpHandler {
     String responseBody = "";
     int statusCode = 200;
 
-    // TODO check whether target floor is inside building limits
     if ("POST".equalsIgnoreCase(method) && path.equals(requestPath)) {
       try (InputStream is = exchange.getRequestBody()) {
         // Unpack the incoming JSON stream into your Java object
         ElevatorRequest request = mapper.readValue(is, ElevatorRequest.class);
 
-        String elevatorId =
-            dispatchAlgorithm.addRequest(request.sourceFloor, request.destinationFloor);
+        if (!state.isValidFloor(request.sourceFloor)
+            || !state.isValidFloor(request.destinationFloor)
+            || request.sourceFloor == request.destinationFloor) {
+          // Floor outside the building (0 .. totalFloors-1) or no actual movement
+          statusCode = 400;
+          responseBody = mapper.writeValueAsString(new ElevatorResponse(statusCode, "none"));
+          System.err.println(
+              "Invalid floors: "
+                  + request.sourceFloor
+                  + " -> "
+                  + request.destinationFloor
+                  + " (building has floors 0.."
+                  + (state.getTotalFloors() - 1)
+                  + ")");
+        } else {
+          String elevatorId =
+              dispatchAlgorithm.addRequest(request.sourceFloor, request.destinationFloor);
+          state
+              .getMetrics()
+              .recordRequest(elevatorId, request.sourceFloor, request.destinationFloor);
 
-        statusCode = 200;
-        ElevatorResponse resObj = new ElevatorResponse(statusCode, elevatorId);
-        responseBody = mapper.writeValueAsString(resObj);
+          statusCode = 200;
+          ElevatorResponse resObj = new ElevatorResponse(statusCode, elevatorId);
+          responseBody = mapper.writeValueAsString(resObj);
+        }
       } catch (IOException e) {
         // Triggers if the client sends malformed JSON or missing/wrong-type fields
         statusCode = 400;
