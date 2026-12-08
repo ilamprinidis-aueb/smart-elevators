@@ -21,7 +21,7 @@ public class ElevatorClient {
 
     private final ObjectMapper mapper = new ObjectMapper();
 
-    // elevator a is 8081, b : 8082 etc... 
+    // elevator a is listening on port 8081, b on 8082 etc... 
     // XXX
     public void sendRequest(String elevatorId, int sourceFloor, int destinationFloor) throws InterruptedException {
         HttpClient client = HttpClient.newHttpClient();
@@ -34,7 +34,7 @@ public class ElevatorClient {
             // XXX
 
             if (elevatorId.length() > 1) {
-                throw new IOException("Not single letter index of elevator");
+                throw new IOException("Not single-letter index of elevator");
             }
 
             char c = elevatorId.charAt(0);
@@ -55,6 +55,7 @@ public class ElevatorClient {
         }
     }
 
+    //HealthCheck
     public boolean isAlive(String elevatorId) {
         HttpClient client = HttpClient.newHttpClient();
         try {
@@ -69,7 +70,7 @@ public class ElevatorClient {
 
             HttpResponse<String> response = client.send(request, HttpResponse.BodyHandlers.ofString());
             return response.statusCode() == 200;
-        } catch (Exception e) {
+        } catch (Exception e) { //TODO specify Exception thrown
             return false;
         }
     }

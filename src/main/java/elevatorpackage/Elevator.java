@@ -13,7 +13,8 @@ public class Elevator implements Runnable {
         IDLE
     };
 
-    public static enum OperatingState {
+    //TODO implement
+    public static enum OperatingState { //NOT IMPLEMENTED 
         NORMAL,
         EMERGENCY_STOP,
         FIRE_ALARM,
@@ -21,10 +22,10 @@ public class Elevator implements Runnable {
     };
 
     public static int oneSecond = 1000; //.sleep(1000) is equal to one second
-    static double heightBetweenFloors = 3; //meters
+    static double heightBetweenFloorsMeters = 3; //meters
     static int fps = 30; //how many times the elevator will change position in 1 second 
 
-    private Cage cage;
+    private Cage cage; //not used
     private Motor motor;
     private Door door;
     private String elevatorID;
@@ -161,7 +162,7 @@ public class Elevator implements Runnable {
     private void move() {
         switch (direction) {
             case UP:
-                if(altitude.getPosition() < targetFloor * heightBetweenFloors) {
+                if(altitude.getPosition() < targetFloor * heightBetweenFloorsMeters) {
                     moveTowards(1);
                 }
                 else { //the Elevator reached its destination
@@ -169,7 +170,7 @@ public class Elevator implements Runnable {
                 }
                 break;
             case DOWN:
-                if(altitude.getPosition() > targetFloor * heightBetweenFloors) {
+                if(altitude.getPosition() > targetFloor * heightBetweenFloorsMeters) {
                     moveTowards(-1);
                 }
                 else { //the Elevator reached its destination
@@ -192,14 +193,14 @@ public class Elevator implements Runnable {
     }
 
     private synchronized void updateFloor(int dir) {
-        if(Math.abs(altitude.getPosition() - floor*heightBetweenFloors) >= heightBetweenFloors) { //if it reached a new floor, we update the floor variable
+        if(Math.abs(altitude.getPosition() - floor*heightBetweenFloorsMeters) >= heightBetweenFloorsMeters) { //if it reached a new floor, we update the floor variable
             floor += dir;
             System.out.println("Elevator " + elevatorID + " is in floor " + floor);
         }
     }
 
     private void reachedDestination() {
-        altitude.setPosition(targetFloor * heightBetweenFloors);
+        altitude.setPosition(targetFloor * heightBetweenFloorsMeters);
         floor = targetFloor;
         targetFloor = Integer.MAX_VALUE;
         direction = Direction.IDLE;

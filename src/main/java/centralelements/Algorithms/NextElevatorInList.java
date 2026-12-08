@@ -2,6 +2,12 @@ package centralelements.Algorithms;
 
 import centralelements.DispatchAlgorithm;
 
+/**
+ * 
+ * NextElevatorInList
+ * Dispatch Algorithm that dispatches elevators in the order of when they were registered.
+ * Used mostly for test purposes.
+ */
 public class NextElevatorInList extends DispatchAlgorithm{
     int currentElevator = 0;
     

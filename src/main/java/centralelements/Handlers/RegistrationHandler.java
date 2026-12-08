@@ -5,6 +5,7 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
+import java.util.NoSuchElementException;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.sun.net.httpserver.HttpExchange;
@@ -12,9 +13,15 @@ import com.sun.net.httpserver.HttpHandler;
 
 import centralelements.DispatchAlgorithm;
 
-
+/**
+ * 
+ * RegistrationHandler
+ * Handles Registration and Deletion of elevators
+ * See api-specification.md 
+*/
 public class RegistrationHandler implements HttpHandler  {
-    DispatchAlgorithm dispatchAlgorithm;
+    //The dispatchAlgorithm needs to be informed for registered elevators
+    DispatchAlgorithm dispatchAlgorithm; 
     public RegistrationHandler(DispatchAlgorithm dispatchAlgorithm) {
         this.dispatchAlgorithm = dispatchAlgorithm;
     }
@@ -32,38 +39,46 @@ public class RegistrationHandler implements HttpHandler  {
         String method = exchange.getRequestMethod();
         String path = exchange.getRequestURI().getPath();
         String responseBody = "";
-        int statusCode = 200;
+        int statusCode;
 
         if ("POST".equalsIgnoreCase(method) && path.equals(registrationPath)) {
             try (InputStream is = exchange.getRequestBody()) {
                 RegisterRequest req = mapper.readValue(is, RegisterRequest.class);
                 if (req.elevatorId() == null || req.elevatorId().isBlank()) {
                     statusCode = 400;
-                    responseBody = mapper.writeValueAsString(new RegisterResponse(400));
+                    responseBody = mapper.writeValueAsString(new RegisterResponse(statusCode));
                 } else {
                     System.out.println("Registered elevator: " + req.elevatorId());
                     dispatchAlgorithm.registerElevator(req.elevatorId);
-                    statusCode = 200;
-                    responseBody = mapper.writeValueAsString(new RegisterResponse(200));
+                    statusCode = 201;
+                    responseBody = mapper.writeValueAsString(new RegisterResponse(statusCode));
                 }
             } catch (IOException e) {
                 statusCode = 400;
-                responseBody = mapper.writeValueAsString(new RegisterResponse(400));
+                responseBody = mapper.writeValueAsString(new RegisterResponse(statusCode));
                 System.err.println("Invalid register JSON payload: " + e.getMessage());
             }
         } else if ("DELETE".equalsIgnoreCase(method) && path.startsWith(removalPath + "/")) {
-            String elevatorId = path.substring((removalPath + "/").length());
-            if (elevatorId.isBlank() || elevatorId.equals("register")) {
-                statusCode = 400;
-                responseBody = mapper.writeValueAsString(new RegisterResponse(400));
-            } else {
-                System.out.println("Unregistered elevator: " + elevatorId);
+            //get everything after the /
+            String elevatorId = path.substring((removalPath + "/").length()); 
+            // WARNING
+            try {
                 dispatchAlgorithm.unregisterElevator(elevatorId);
                 statusCode = 200;
-                responseBody = mapper.writeValueAsString(new RegisterResponse(200));
+                responseBody = mapper.writeValueAsString(new RegisterResponse(statusCode));
+                System.out.println("Unregistered elevator: " + elevatorId);
+            } catch (NoSuchElementException e) {
+                statusCode = 404;
+                responseBody = mapper.writeValueAsString(new RegisterResponse(statusCode));                
             }
+        } else if (path.equals(registrationPath)){
+            statusCode = 405;
+            responseBody = mapper.writeValueAsString(new RegisterResponse(statusCode));
+            System.err.print("Wrong verb.");
         } else {
-            System.err.print("Registration handler got handled a non-dispatch request.");
+            statusCode = 404;
+            responseBody = mapper.writeValueAsString(new RegisterResponse(statusCode));
+            System.err.print("Registration handler got handled a non-registration/removal request.");
         }
 
         byte[] response = responseBody.getBytes(StandardCharsets.UTF_8);

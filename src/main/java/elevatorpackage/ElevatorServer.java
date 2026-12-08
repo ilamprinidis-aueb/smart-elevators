@@ -30,8 +30,7 @@ public class ElevatorServer {
         String doorState
     ) {}
 
-    // Inside your server setup method:
-    ObjectMapper mapper = new ObjectMapper(); // Reuse one instance across requests (thread-safe)
+    ObjectMapper mapper = new ObjectMapper(); 
 
     public ElevatorServer(Elevator elevator, int port, String id) {
         this.port = port;
@@ -46,7 +45,8 @@ public class ElevatorServer {
         String statusPath = basePath + "/status";
         String stopsPath = basePath + "/stops";
 
-        HttpHandler commandHandler = new HttpHandler() {
+        //TODO Move to new file
+        HttpHandler commandHandler = new HttpHandler() { 
             @Override
             public void handle(HttpExchange exchange) throws IOException {
                 String path = exchange.getRequestURI().getPath();
@@ -82,10 +82,14 @@ public class ElevatorServer {
                         responseBody = mapper.writeValueAsString(statusCode);
                         System.err.println("Unknown exception: " + e.getMessage());
                     }
-                } else {
+                } else if (path.equals(stopsPath) || path.equals(statusPath)) {
                     statusCode = 405;
                     responseBody = mapper.writeValueAsString(statusCode);
                     System.err.println("Method Not Allowed");
+                } else {
+                    statusCode = 404;
+                    responseBody = mapper.writeValueAsString(statusCode);
+                    System.err.println("Unknown path");
                 }
 
                 byte[] response = responseBody.getBytes(StandardCharsets.UTF_8);

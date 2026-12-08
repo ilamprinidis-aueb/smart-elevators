@@ -41,7 +41,7 @@ public class CentralClient {
 
         HttpResponse<String> response = httpClient.send(request, HttpResponse.BodyHandlers.ofString());
 
-        if (response.statusCode() == 200) {
+        if (response.statusCode() == 200 || response.statusCode() == 201) {
             return objectMapper.readValue(response.body(), RideResponseDto.class);
         } else {
             throw new RuntimeException("Error from CC. HTTP Status: " + response.statusCode());

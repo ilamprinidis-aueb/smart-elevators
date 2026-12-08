@@ -12,7 +12,12 @@ import com.sun.net.httpserver.HttpHandler;
 
 import centralelements.DispatchAlgorithm;
 
-
+/**
+ * 
+ * DispatchHandler
+ * Handler that handles requests from the floor-ui.
+ * See api-specification.md 
+ */
 public class DispatchHandler implements HttpHandler  {
     DispatchAlgorithm dispatchAlgorithm;
     public DispatchHandler(DispatchAlgorithm dispatchAlgorithm) {
@@ -36,27 +41,34 @@ public class DispatchHandler implements HttpHandler  {
         String responseBody = "";
         int statusCode = 200;
 
+        //TODO check whether target floor is inside building limits
         if ("POST".equalsIgnoreCase(method) && path.equals(requestPath)) {
             try (InputStream is = exchange.getRequestBody()) {
-                statusCode = 200;
                 // Unpack the incoming JSON stream into your Java object
                 ElevatorRequest request = mapper.readValue(is, ElevatorRequest.class);
 
                 String elevatorId = dispatchAlgorithm.addRequest(request.sourceFloor, request.destinationFloor);
-                
-                ElevatorResponse resObj = new ElevatorResponse(200, elevatorId);
+
+                statusCode = 200;
+                ElevatorResponse resObj = new ElevatorResponse(statusCode, elevatorId);
                 responseBody = mapper.writeValueAsString(resObj);
             } catch (IOException e) { 
                 // Triggers if the client sends malformed JSON or missing/wrong-type fields
                 statusCode = 400;
-                responseBody = mapper.writeValueAsString(new ElevatorResponse(400, "none"));
+                responseBody = mapper.writeValueAsString(new ElevatorResponse(statusCode, "none"));
                 System.err.println("Invalid JSON payload: " + e.getMessage());
             } catch (InterruptedException e){ //TODO 
-                statusCode = 400;
-                responseBody = mapper.writeValueAsString(new ElevatorResponse(400, "none"));
+                statusCode = 503;
+                responseBody = mapper.writeValueAsString(new ElevatorResponse(statusCode, "none"));
                 System.err.println("Elevator server was interrupted, please try again.");
             }
+        } else if (path.equals(requestPath)) {
+            statusCode = 405;
+            responseBody = mapper.writeValueAsString(new ElevatorResponse(statusCode, "none"));
+            System.err.print("Wrong http verb.");
         } else {
+            statusCode = 404;
+            responseBody = mapper.writeValueAsString(new ElevatorResponse(statusCode, "none"));
             System.err.print("Dispatch handler got handled a non-dispatch request.");
         }
 

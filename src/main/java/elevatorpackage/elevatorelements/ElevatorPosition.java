@@ -1,5 +1,11 @@
 package elevatorpackage.elevatorelements;
 
+/**
+ * 
+ * ElevatorPosition
+ * Class holding the variable value of a double.
+ * Used to be able to pass the value as a reference and not as a copy.
+ */
 public class ElevatorPosition {
     private volatile double position;
 

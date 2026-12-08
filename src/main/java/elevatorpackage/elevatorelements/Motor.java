@@ -1,5 +1,12 @@
 package elevatorpackage.elevatorelements;
 
+/**
+ * 
+ * Motor
+ * The motor is tasked with
+ * 1. Opening and closing the doors
+ * 2. moving the elevator and changing its position
+ */
 public class Motor {
     public static enum MotorStatus {
         ON, 
