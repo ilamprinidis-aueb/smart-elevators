@@ -106,6 +106,23 @@
                             </transformers>
                         </configuration>
                     </execution>
+                    <!-- 4. Evaluation System JAR (TS): μιλά με τα άλλα υποσυστήματα μόνο μέσω REST -->
+                    <execution>
+                        <id>build-evaluation-system</id>
+                        <phase>package</phase>
+                        <goals>
+                            <goal>shade</goal>
+                        </goals>
+                        <configuration>
+                            <finalName>evaluation-system</finalName>
+                            <shadedArtifactAttached>false</shadedArtifactAttached>
+                            <transformers>
+                                <transformer implementation="org.apache.maven.plugins.shade.resource.ManifestResourceTransformer">
+                                    <mainClass>evaluation.EvaluationMain</mainClass>
+                                </transformer>
+                            </transformers>
+                        </configuration>
+                    </execution>
                 </executions>
             </plugin>
 
