@@ -1,8 +1,9 @@
 package elevatorpackage;
 
-import elevatorpackage.datastructures.*;
 import elevatorpackage.elevatorelements.*;
 import java.io.IOException;
+
+import datastructures.*;
 
 public class Elevator implements Runnable {
 
