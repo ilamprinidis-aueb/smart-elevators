@@ -1,7 +1,6 @@
 package elevatorpackage;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
-
 import java.io.IOException;
 import java.net.URI;
 import java.net.http.HttpClient;
@@ -14,49 +13,50 @@ for registering and unregistering an elevator.
 */
 
 public class CentralClient {
-    final String CENTRAL_URI = "http://localhost:8080";
+  final String CENTRAL_URI = "http://localhost:8080";
 
-    // Outgoing JSON request for register (only elevatorId for now)
-    public record RegisterRequest(String elevatorId) {}
+  // Outgoing JSON request for register (only elevatorId for now)
+  public record RegisterRequest(String elevatorId) {}
 
-    private final ObjectMapper mapper = new ObjectMapper();
+  private final ObjectMapper mapper = new ObjectMapper();
 
-    public void registerElevator(String elevatorId) throws InterruptedException {
-        HttpClient client = HttpClient.newHttpClient();
+  public void registerElevator(String elevatorId) throws InterruptedException {
+    HttpClient client = HttpClient.newHttpClient();
 
-        try {
-            RegisterRequest payload = new RegisterRequest(elevatorId);
-            String json = mapper.writeValueAsString(payload);
-            System.out.println(json);
+    try {
+      RegisterRequest payload = new RegisterRequest(elevatorId);
+      String json = mapper.writeValueAsString(payload);
+      System.out.println(json);
 
+      HttpRequest request =
+          HttpRequest.newBuilder()
+              .uri(URI.create(CENTRAL_URI + "/api/v1/central/elevators/register"))
+              .header("Content-Type", "application/json")
+              .POST(HttpRequest.BodyPublishers.ofString(json))
+              .build();
 
-            HttpRequest request = HttpRequest.newBuilder()
-                    .uri(URI.create(CENTRAL_URI + "/api/v1/central/elevators/register"))
-                    .header("Content-Type", "application/json")
-                    .POST(HttpRequest.BodyPublishers.ofString(json))
-                    .build();
+      HttpResponse<String> response = client.send(request, HttpResponse.BodyHandlers.ofString());
+      System.out.println(response.statusCode() + " " + response.body());
 
-            HttpResponse<String> response = client.send(request, HttpResponse.BodyHandlers.ofString());
-            System.out.println(response.statusCode() + " " + response.body());
-
-        } catch (IOException e) {
-            System.out.println(e.getMessage());
-        }
+    } catch (IOException e) {
+      System.out.println(e.getMessage());
     }
+  }
 
-    public void unregisterElevator(String elevatorId) throws InterruptedException {
-        HttpClient client = HttpClient.newHttpClient();
+  public void unregisterElevator(String elevatorId) throws InterruptedException {
+    HttpClient client = HttpClient.newHttpClient();
 
-        try {
-            HttpRequest request = HttpRequest.newBuilder()
-                    .uri(URI.create(CENTRAL_URI + "/api/v1/central/elevators/" + elevatorId))
-                    .DELETE()
-                    .build();
+    try {
+      HttpRequest request =
+          HttpRequest.newBuilder()
+              .uri(URI.create(CENTRAL_URI + "/api/v1/central/elevators/" + elevatorId))
+              .DELETE()
+              .build();
 
-            HttpResponse<String> response = client.send(request, HttpResponse.BodyHandlers.ofString());
-            System.out.println(response.statusCode() + " " + response.body());
-        } catch (IOException e) {
-            System.out.println(e.getMessage());
-        }
+      HttpResponse<String> response = client.send(request, HttpResponse.BodyHandlers.ofString());
+      System.out.println(response.statusCode() + " " + response.body());
+    } catch (IOException e) {
+      System.out.println(e.getMessage());
     }
+  }
 }

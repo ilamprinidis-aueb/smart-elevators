@@ -1,71 +1,72 @@
-package centralelements ;
+package centralelements;
 
+import centralelements.Algorithms.*;
 import java.io.IOException;
 
-//TODO remove the *
-import centralelements.Algorithms.*;
-
-//Singleton
+// Singleton
 public class CentralControl {
-    private static final CentralControl instance = new CentralControl();
+  private static final CentralControl instance = new CentralControl();
 
-    private CentralServer centralServer = new CentralServer(8080);
-    private DispatchAlgorithm dispatchAlgorithm = new NextElevatorInList();
-    private ElevatorClient elevatorClient = new ElevatorClient();  
-    
-    {
-        centralServer.setDispatchAlgorithm(dispatchAlgorithm);
-        dispatchAlgorithm.setElevatorClient(elevatorClient);
-        try {
-            centralServer.start();
-            System.out.println("Singleton Command Center Deployed");
-        }
-        catch (IOException e) {
-            System.out.println(e.getMessage());
-        }
+  private CentralServer centralServer = new CentralServer(8080);
+  private DispatchAlgorithm dispatchAlgorithm = new NextElevatorInList();
+  private ElevatorClient elevatorClient = new ElevatorClient();
+
+  {
+    centralServer.setDispatchAlgorithm(dispatchAlgorithm);
+    dispatchAlgorithm.setElevatorClient(elevatorClient);
+    try {
+      centralServer.start();
+      System.out.println("Singleton Command Center Deployed");
+    } catch (IOException e) {
+      System.out.println(e.getMessage());
     }
+  }
 
-    public static void main(String[] args) {
-        CentralControl.getInstance().startHealthCheck();
-    }
+  public static void main(String[] args) {
+    CentralControl.getInstance().startHealthCheck();
+  }
 
-    /** Return the single instance  */
-    public static CentralControl getInstance() {
-        return instance;
-    }
+  /** Return the single instance */
+  public static CentralControl getInstance() {
+    return instance;
+  }
 
-    public static void callMe() {
-        return ;
-    }
-    /** Supress public default constructor to assure non-instantiation */
-    private CentralControl() {
-        // Never invoked from outside the class
-    }
+  public static void callMe() {
+    return;
+  }
 
-    public static enum Status {
-        OPERATIONAL,
-        EMERGENCY_STOP,
-        NO_POWER
-    };
-    public Status status = Status.OPERATIONAL;
+  /** Supress public default constructor to assure non-instantiation */
+  private CentralControl() {
+    // Never invoked from outside the class
+  }
 
-    private void startHealthCheck() {
-    new Thread(() -> {
-        while (true) {
-            try {
-                Thread.sleep(2500);
-                for (String elevatorId : dispatchAlgorithm.getRegisteredElevators()) {
+  public static enum Status {
+    OPERATIONAL,
+    EMERGENCY_STOP,
+    NO_POWER
+  };
+
+  public Status status = Status.OPERATIONAL;
+
+  private void startHealthCheck() {
+    new Thread(
+            () -> {
+              while (true) {
+                try {
+                  Thread.sleep(2500);
+                  for (String elevatorId : dispatchAlgorithm.getRegisteredElevators()) {
                     if (!elevatorClient.isAlive(elevatorId)) {
-                        System.out.println("Elevator " + elevatorId + " stopped responding -> unregistering");
-                        dispatchAlgorithm.unregisterElevator(elevatorId);
+                      System.out.println(
+                          "Elevator " + elevatorId + " stopped responding -> unregistering");
+                      dispatchAlgorithm.unregisterElevator(elevatorId);
                     }
+                  }
+                } catch (InterruptedException e) {
+                  Thread.currentThread().interrupt();
+                  break;
                 }
-            } catch (InterruptedException e) {
-                Thread.currentThread().interrupt();
-                break;
-            }
-        }
-    }).start();
-}
-
+              }
+            })
+        .start();
+  }
 }
