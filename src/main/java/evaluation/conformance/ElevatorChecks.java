@@ -58,23 +58,30 @@ public final class ElevatorChecks {
   private static CheckResult statusCheck(ElevatorApi ec, String id) {
     String what = "GET /elevators/" + id + "/status";
     ApiResult<ElevatorStatus> r = ec.status(id);
-    if (!r.isOk())
+    if (!r.isOk()) {
       return CheckResult.fail("E1-" + id, what, "περίμενα 200, " + CentralChecks.got(r));
+    }
     for (String field : STATUS_FIELDS) {
       if (!r.rawBody().contains("\"" + field + "\"")) {
         return CheckResult.fail("E1-" + id, what, "λείπει το πεδίο " + field);
       }
     }
     ElevatorStatus s = r.body();
-    if (s == null) return CheckResult.fail("E1-" + id, what, "λάθος τύποι πεδίων: " + r.rawBody());
-    if (!id.equals(s.elevatorId()))
+    if (s == null) {
+      return CheckResult.fail("E1-" + id, what, "λάθος τύποι πεδίων: " + r.rawBody());
+    }
+    if (!id.equals(s.elevatorId())) {
       return CheckResult.fail("E1-" + id, what, "elevatorId = " + s.elevatorId());
-    if (!OPERATING.contains(s.operatingState()))
+    }
+    if (!OPERATING.contains(s.operatingState())) {
       return CheckResult.fail("E1-" + id, what, "operatingState = " + s.operatingState());
-    if (!DIRECTIONS.contains(s.direction()))
+    }
+    if (!DIRECTIONS.contains(s.direction())) {
       return CheckResult.fail("E1-" + id, what, "direction = " + s.direction());
-    if (!DOORS.contains(s.doorState()))
+    }
+    if (!DOORS.contains(s.doorState())) {
       return CheckResult.fail("E1-" + id, what, "doorState = " + s.doorState());
+    }
     return CheckResult.pass("E1-" + id, what);
   }
 }

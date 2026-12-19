@@ -23,9 +23,12 @@ public final class CentralChecks {
             "GET /central/status → 200 με έγκυρη κατάσταση",
             () -> {
               ApiResult<CentralStatus> r = cc.status();
-              if (!r.isOk()) return fail("C1", "GET /central/status", "περίμενα 200, " + got(r));
-              if (r.body() == null || !CENTRAL_STATES.contains(r.body().status()))
+              if (!r.isOk()) {
+                return fail("C1", "GET /central/status", "περίμενα 200, " + got(r));
+              }
+              if (r.body() == null || !CENTRAL_STATES.contains(r.body().status())) {
                 return fail("C1", "GET /central/status", "μη έγκυρο status: " + r.rawBody());
+              }
               return CheckResult.pass("C1", "GET /central/status");
             }),
         Check.of(
@@ -40,11 +43,12 @@ public final class CentralChecks {
               // Αλλιώς το 400 σημαίνει "δεν ξέρω αυτή τη διεύθυνση" και ο έλεγχος θα περνούσε κατά
               // λάθος.
               ApiResult<?> valid = cc.configure(4, 20);
-              if (!valid.isOk())
+              if (!valid.isOk()) {
                 return fail(
                     "C3",
                     "PUT /central/config (0 ανελκυστήρες)",
                     "δεν κρίνεται: το /config δεν δέχεται ούτε σωστή ρύθμιση (" + got(valid) + ")");
+              }
               return expectCode(
                   "C3", "PUT /central/config (0 ανελκυστήρες)", cc.configure(0, 20), 400);
             }),
@@ -53,12 +57,15 @@ public final class CentralChecks {
             "POST /central/requests 0→5 → 200 με assignedElevator",
             () -> {
               ApiResult<RideResponse> r = cc.requestRide(0, 5);
-              if (!r.isOk()) return fail("C4", "POST /central/requests", "περίμενα 200, " + got(r));
+              if (!r.isOk()) {
+                return fail("C4", "POST /central/requests", "περίμενα 200, " + got(r));
+              }
               if (r.body() == null
                   || r.body().assignedElevator() == null
-                  || r.body().assignedElevator().isBlank())
+                  || r.body().assignedElevator().isBlank()) {
                 return fail(
                     "C4", "POST /central/requests", "λείπει το assignedElevator: " + r.rawBody());
+              }
               return CheckResult.pass("C4", "POST /central/requests");
             }),
         Check.of(
@@ -81,14 +88,17 @@ public final class CentralChecks {
             "GET /central/metrics → 200 με 4 μη αρνητικά πεδία",
             () -> {
               ApiResult<CentralMetrics> r = cc.metrics();
-              if (!r.isOk()) return fail("C7", "GET /central/metrics", "περίμενα 200, " + got(r));
+              if (!r.isOk()) {
+                return fail("C7", "GET /central/metrics", "περίμενα 200, " + got(r));
+              }
               CentralMetrics m = r.body();
               if (m == null
                   || m.averageWaitTimeSeconds() < 0
                   || m.averageJourneyTimeSeconds() < 0
                   || m.maxWaitTimeSeconds() < 0
-                  || m.overloadedRejections() < 0)
+                  || m.overloadedRejections() < 0) {
                 return fail("C7", "GET /central/metrics", "μη έγκυρα metrics: " + r.rawBody());
+              }
               return CheckResult.pass("C7", "GET /central/metrics");
             }));
   }

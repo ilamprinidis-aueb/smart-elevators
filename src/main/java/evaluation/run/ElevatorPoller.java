@@ -6,6 +6,7 @@ import evaluation.client.ElevatorApi;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.LongSupplier;
 
 /**
@@ -19,7 +20,7 @@ public class ElevatorPoller {
   private final long intervalMs;
   private final LongSupplier clockMs;
   private ScheduledExecutorService executor;
-  private volatile int failedPolls;
+  private final AtomicInteger failedPolls = new AtomicInteger();
 
   /**
    * @param clockMs δίνει την τρέχουσα στιγμή σε ms από την αρχή του σεναρίου
@@ -51,7 +52,7 @@ public class ElevatorPoller {
 
   /** Πόσες ερωτήσεις προς ανελκυστήρες απέτυχαν (δεν ήρθε 200). */
   public int failedPolls() {
-    return failedPolls;
+    return failedPolls.get();
   }
 
   void pollOnce() {
@@ -60,7 +61,7 @@ public class ElevatorPoller {
       if (r.isOk() && r.body() != null) {
         tracker.onSnapshot(new Snapshot(clockMs.getAsLong(), r.body()));
       } else {
-        failedPolls++;
+        failedPolls.incrementAndGet();
       }
     }
   }
