@@ -81,4 +81,24 @@ public class RunConfigTest {
   public void evaluateNeedsAScenario() {
     RunConfig.parse(new String[] {"--cc", "http://localhost:8080", "--mode", "evaluate"});
   }
+
+  @Test(expected = IllegalArgumentException.class)
+  public void rejectsAnUnknownArgument() {
+    RunConfig.parse(new String[] {"cc", "http://localhost:8080"});
+  }
+
+  @Test(expected = IllegalArgumentException.class)
+  public void rejectsAnOptionWithoutValue() {
+    RunConfig.parse(new String[] {"--cc"});
+  }
+
+  @Test(expected = IllegalArgumentException.class)
+  public void rejectsAnUnknownMode() {
+    RunConfig.parse(new String[] {"--cc", "http://localhost:8080", "--mode", "fast"});
+  }
+
+  @Test(expected = IllegalArgumentException.class)
+  public void rejectsAnElevatorWithoutUrl() {
+    RunConfig.parse(new String[] {"--cc", "http://localhost:8080", "--elevators", "A"});
+  }
 }
