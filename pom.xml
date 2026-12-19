@@ -154,6 +154,34 @@
                     </execution>
                 </executions>
             </plugin>
+
+            <!-- Στατική ανάλυση: μόνο αναφορές, τρέχουν χειροκίνητα και δεν σταματούν το build -->
+            <!-- mvn checkstyle:checkstyle (κανόνες Google) -->
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-checkstyle-plugin</artifactId>
+                <version>3.6.0</version>
+                <configuration>
+                    <configLocation>google_checks.xml</configLocation>
+                    <includeTestSourceDirectory>true</includeTestSourceDirectory>
+                </configuration>
+                <dependencies>
+                    <dependency>
+                        <groupId>com.puppycrawl.tools</groupId>
+                        <artifactId>checkstyle</artifactId>
+                        <version>14.5.0</version>
+                    </dependency>
+                </dependencies>
+            </plugin>
+            <!-- mvn compile spotbugs:spotbugs (πιθανά bugs στον μεταγλωττισμένο κώδικα) -->
+            <plugin>
+                <groupId>com.github.spotbugs</groupId>
+                <artifactId>spotbugs-maven-plugin</artifactId>
+                <version>4.10.5.0</version>
+                <configuration>
+                    <htmlOutput>true</htmlOutput>
+                </configuration>
+            </plugin>
         </plugins>
     </build>
 
