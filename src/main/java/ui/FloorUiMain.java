@@ -60,6 +60,7 @@ public class FloorUiMain {
         } catch (NumberFormatException e) {
           System.out.println("Please enter a valid floor number.");
         } catch (Exception e) {
+          e.printStackTrace();
           System.out.println("Communication error: " + e.getMessage());
         }
       }
