@@ -10,10 +10,13 @@ import evaluation.conformance.CheckResult;
 import evaluation.conformance.ConformanceSuite;
 import evaluation.conformance.ElevatorChecks;
 import evaluation.metrics.RunMetrics;
+import evaluation.report.CsvReport;
 import evaluation.report.Report;
 import evaluation.run.ScenarioRunner;
 import evaluation.scenario.Scenario;
 import evaluation.scenario.ScenarioReader;
+import java.io.IOException;
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -46,6 +49,9 @@ public final class EvaluationMain {
         checks.addAll(ElevatorChecks.all(elevators));
         List<CheckResult> results = new ConformanceSuite(checks).runAll();
         Report.printChecks(results, System.out);
+        if (config.csvFile() != null) {
+          writeCsv(config.csvFile(), () -> CsvReport.writeChecks(results, config.csvFile()));
+        }
         System.exit(results.stream().allMatch(CheckResult::passed) ? 0 : 1);
       }
       case EVALUATE -> {
@@ -56,21 +62,59 @@ public final class EvaluationMain {
         if (config.listenPort() != null) {
           runner.listenOn(config.listenPort());
         }
-        RunMetrics metrics;
-        try {
-          metrics = runner.run(scenario);
-        } catch (IllegalStateException e) {
-          // Αναμενόμενο πρόβλημα του συστήματος που δοκιμάζουμε: καθαρό μήνυμα, όχι stack trace.
-          System.err.println("Το σενάριο δεν μπορεί να ξεκινήσει: " + e.getMessage());
-          System.exit(3);
-          return;
+        // Το ίδιο σενάριο τρέχει --repeat φορές· κάθε εκτέλεση μετριέται χωριστά και στο τέλος
+        // βγαίνει μέσος όρος.
+        List<RunMetrics> runs = new ArrayList<>();
+        for (int i = 1; i <= config.repeat(); i++) {
+          if (config.repeat() > 1) {
+            System.out.println("== εκτέλεση " + i + "/" + config.repeat());
+          }
+          RunMetrics metrics;
+          try {
+            metrics = runner.run(scenario);
+          } catch (IllegalStateException e) {
+            // Αναμενόμενο πρόβλημα του συστήματος που δοκιμάζουμε: καθαρό μήνυμα, όχι stack trace.
+            System.err.println("Το σενάριο δεν μπορεί να ξεκινήσει: " + e.getMessage());
+            saveRuns(config.csvFile(), runs); // κρατάμε όσες εκτελέσεις πρόλαβαν να τελειώσουν
+            System.exit(3);
+            return;
+          }
+          runs.add(metrics);
+          Report.printMetrics(metrics, System.out);
+          if (runner.listening()) {
+            Report.printEvents(runner.eventsReceived(), runner.eventsRejected(), System.out);
+          }
+          Report.printWarnings(runner.warnings(), System.out);
         }
-        Report.printMetrics(metrics, System.out);
-        if (runner.listening()) {
-          Report.printEvents(runner.eventsReceived(), runner.eventsRejected(), System.out);
+        if (runs.size() > 1) {
+          Report.printSummary(runs, System.out);
         }
-        Report.printWarnings(runner.warnings(), System.out);
+        saveRuns(config.csvFile(), runs);
       }
     }
+  }
+
+  private static void saveRuns(Path file, List<RunMetrics> runs) {
+    if (file != null && !runs.isEmpty()) {
+      writeCsv(file, () -> CsvReport.writeMetrics(runs, file));
+    }
+  }
+
+  /**
+   * Γράφει το CSV· αν αποτύχει (π.χ. δεν υπάρχει δικαίωμα εγγραφής) το λέει, αλλά τα αποτελέσματα
+   * έχουν ήδη τυπωθεί.
+   */
+  private static void writeCsv(Path file, CsvWriter writer) {
+    try {
+      writer.write();
+      System.out.println("Τα αποτελέσματα γράφτηκαν στο " + file);
+    } catch (IOException e) {
+      System.err.println("Δεν μπόρεσα να γράψω το " + file + ": " + e.getMessage());
+    }
+  }
+
+  @FunctionalInterface
+  private interface CsvWriter {
+    void write() throws IOException;
   }
 }
