@@ -98,6 +98,32 @@ public class ScenarioRunnerTest {
     }
   }
 
+  @Test
+  public void theSameRunnerCanRepeatAScenario() throws Exception {
+    Scenario scenario =
+        new Scenario(
+            "repeat", 1, 10, List.of(new Passenger(1, 0, 0, 2), new Passenger(2, 0, 3, 0)));
+
+    try (FakeElevator a = new FakeElevator("A");
+        FakeCentral cc = new FakeCentral(a, "A", false)) {
+      HttpJson http = new HttpJson();
+      ScenarioRunner runner =
+          new ScenarioRunner(
+              new CentralApi(http, cc.url()),
+              new ElevatorApi(http, Map.of("A", a.url())),
+              20,
+              Duration.ofSeconds(10));
+
+      for (int i = 0;
+          i < 3;
+          i++) { // όπως το --repeat 3: κάθε εκτέλεση ξεκινά με καθαρό TripTracker
+        RunMetrics m = runner.run(scenario);
+        assertEquals(2, m.passengers());
+        assertEquals(0, m.unservedPassengers());
+      }
+    }
+  }
+
   private static final Scenario ONE =
       new Scenario("one", 1, 10, List.of(new Passenger(1, 0, 0, 5)));
 
