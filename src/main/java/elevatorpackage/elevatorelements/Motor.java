@@ -25,6 +25,9 @@ public class Motor {
   }
 
   public void moveElevator(int dir, int fps) {
+    if (motorStatus == MotorStatus.OFF) {
+    return;
+  }
     position.changePosition(speed / fps * dir);
     // if the elevator moves fps times in one second and its speed is speedm/s then
     // the elevator should move speed / fps each time
