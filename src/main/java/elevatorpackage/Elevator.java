@@ -30,6 +30,7 @@ public class Elevator implements Runnable {
 
   public record ElevatorRequest(int sourceFloor, int destinationFloor) {}
 
+  public final int CAPACITY;
   public static int oneSecond = 1000; // .sleep(1000) is equal to one second
   static double heightBetweenFloorsMeters = 3; // meters
   static int fps = 30; // how many times the elevator will change position in 1 second
@@ -38,7 +39,8 @@ public class Elevator implements Runnable {
   Motor motor;
   Door door;
   String elevatorID;
-  private Queue<Integer> targetFloorQueue = new Queue<>();
+  //private Queue<Integer> targetFloorQueue = new Queue<>();
+  private Path elevatorPath;
   volatile int floor; // last floor the elevator was
   volatile ElevatorPosition altitude; // meters
   volatile int targetFloor; // -1 means there is no target floor
@@ -67,21 +69,21 @@ public class Elevator implements Runnable {
               Double.parseDouble(args[1]),
               Double.parseDouble(args[2]),
               Double.parseDouble(args[3]),
-              args[4]);
-
+              args[4], Integer.parseInt(args[5]));
     } catch (ArrayIndexOutOfBoundsException e) {
       System.err.print(
-          "Not enough arguments.Elevator(width : double, length : double, height : double, speed :"
-              + " double, elevatorId : char).");
+          "Not enough arguments.Elevator(width : double, length : double, height : double, speed : double, elevatorId : char, CAPACITY : int)");
     }
   }
 
-  public Elevator(double width, double length, double height, double speed, String elevatorId) {
+  public Elevator(double width, double length, double height, double speed, String elevatorId, int CAPACITY) {
     this.elevatorID = elevatorId;
     int port = 8081 + (int) elevatorId.charAt(0) - (int) ('A');
     cage = new Cage(width, length, height);
     door = new Door();
     motor = new Motor(speed, altitude, door, oneSecond);
+    this.CAPACITY = CAPACITY;
+    elevatorPath = new Path(floor, CAPACITY);
 
     server = new ElevatorServer(this, port, elevatorID);
 
@@ -147,9 +149,9 @@ public class Elevator implements Runnable {
   private void checkTargetFloor() {
     // if currently there is no target floor but there are target floors in the queue
     // then the target floor becomes the front of the queue and removes this floor from the queue
-    if (targetFloor == Integer.MAX_VALUE && !targetFloorQueue.empty()) {
-      targetFloor = targetFloorQueue.front();
-      targetFloorQueue.pop();
+    if (targetFloor == Integer.MAX_VALUE && !elevatorPath.empty()) {
+      targetFloor = elevatorPath.getFront();
+      elevatorPath.popStop();
 
       if (targetFloor > floor) { // choose Direction
         stopped = false;
@@ -164,7 +166,7 @@ public class Elevator implements Runnable {
           motor.openDoors();
         }
       }
-    } else if (targetFloor == Integer.MAX_VALUE && targetFloorQueue.empty()) {
+    } else if (targetFloor == Integer.MAX_VALUE && elevatorPath.empty()) {
       stopped = true;
     }
   }
@@ -238,8 +240,11 @@ public class Elevator implements Runnable {
 
   public synchronized void addRequest(ElevatorRequest elevatorRequest) {
     try {
+      /*
       targetFloorQueue.push(elevatorRequest.sourceFloor);
       targetFloorQueue.push(elevatorRequest.destinationFloor);
+      */
+      elevatorPath.addRequestFromElevator(elevatorRequest.sourceFloor, elevatorRequest.destinationFloor);
     } catch (IllegalStateException e) {
       System.out.println(e);
     }
