@@ -18,6 +18,7 @@ public class ElevatorHandler implements HttpHandler {
   String basePath;
   String statusPath;
   String stopsPath;
+  String checkRequestCostPath;
 
   ObjectMapper mapper = new ObjectMapper();
 
@@ -27,6 +28,7 @@ public class ElevatorHandler implements HttpHandler {
     basePath = "/api/v1/elevators/" + this.elevatorId;
     statusPath = basePath + "/status";
     stopsPath = basePath + "/stops";
+    checkRequestCostPath = basePath + "/checkrequestcost";
   }
 
   @Override
@@ -36,12 +38,13 @@ public class ElevatorHandler implements HttpHandler {
     String responseBody = "";
     int statusCode = 200;
 
-    if ("GET".equalsIgnoreCase(method) && path.equals(statusPath)) {
+    if ("GET".equalsIgnoreCase(method) && path.equals(statusPath)) { // return elevator Status
       // GET: Returns the elevator status in JSON format
       ElevatorStatusResponse statusResponse = elevator.getElevatorStatus();
       responseBody = mapper.writeValueAsString(statusResponse);
       statusCode = 200;
-    } else if ("POST".equalsIgnoreCase(method) && path.equals(stopsPath)) {
+    } else if ("POST".equalsIgnoreCase(method)
+        && path.equals(stopsPath)) { // add request to elevator
       // POST: Reads the JSON body and adds the target
       try (InputStream is = exchange.getRequestBody()) {
         ElevatorRequest request = mapper.readValue(is, ElevatorRequest.class);
@@ -49,6 +52,22 @@ public class ElevatorHandler implements HttpHandler {
 
         statusCode = 200;
         responseBody = mapper.writeValueAsString(200);
+      } catch (IOException e) {
+        statusCode = 400;
+        responseBody = mapper.writeValueAsString(statusCode);
+        System.err.println("Invalid JSON payload: " + e.getMessage());
+      } catch (Exception e) {
+        statusCode = 500;
+        responseBody = mapper.writeValueAsString(statusCode);
+        System.err.println("Unknown exception: " + e.getMessage());
+      }
+    } else if ("POST".equalsIgnoreCase(method)
+        && path.equals(checkRequestCostPath)) { // check the cost of an incoming request
+      try (InputStream is = exchange.getRequestBody()) {
+        ElevatorRequest request = mapper.readValue(is, ElevatorRequest.class);
+
+        statusCode = 200;
+        responseBody = mapper.writeValueAsString(elevator.checkRequestCost(request));
       } catch (IOException e) {
         statusCode = 400;
         responseBody = mapper.writeValueAsString(statusCode);

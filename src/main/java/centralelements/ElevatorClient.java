@@ -76,4 +76,43 @@ public class ElevatorClient {
       return false;
     }
   }
+
+  // Check cost of request
+  public long checkRequestCost(String elevatorId, int sourceFloor, int destinationFloor)
+      throws InterruptedException {
+    HttpClient client = HttpClient.newHttpClient();
+
+    try {
+      ElevatorRequest payload = new ElevatorRequest(sourceFloor, destinationFloor);
+      String json = mapper.writeValueAsString(payload);
+      System.out.println(json);
+
+      // XXX
+
+      if (elevatorId.length() > 1) {
+        throw new IOException("Not single-letter index of elevator");
+      }
+
+      char c = elevatorId.charAt(0);
+      int port =
+          8081 - (int) 'A' + (int) c; // a listens to 8081, b to 8082 etc... -LIEEEES DECEPTIOOOOONS
+      String elevatorURI = "http://localhost:" + port;
+
+      HttpRequest request =
+          HttpRequest.newBuilder()
+              .uri(
+                  URI.create(elevatorURI + "/api/v1/elevators/" + elevatorId + "/checkrequestcost"))
+              .header("Content-Type", "application/json")
+              .POST(HttpRequest.BodyPublishers.ofString(json))
+              .build();
+
+      HttpResponse<String> response = client.send(request, HttpResponse.BodyHandlers.ofString());
+      System.out.println(response.statusCode() + " " + response.body());
+      return Long.parseLong(response.body());
+
+    } catch (IOException e) {
+      System.out.println(e.getMessage());
+      return -1;
+    }
+  }
 }

@@ -7,11 +7,6 @@ import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 
-/*
-The elevator Client does the Central Control -> Elevator Control communication.
-It's just a simple command of telling an elevator to go to a target floor.
-*/
-
 public class UiClient {
 
   // Outgoing JSON request
@@ -21,8 +16,7 @@ public class UiClient {
 
   // elevator a is listening on port 8081, b on 8082 etc...
   // XXX
-  public void sendRequest(String message, int floor)
-      throws InterruptedException {
+  public void sendRequest(String message, int floor) throws InterruptedException {
     HttpClient client = HttpClient.newHttpClient();
 
     try {
@@ -30,7 +24,7 @@ public class UiClient {
       String json = mapper.writeValueAsString(payload);
       System.out.println(json);
 
-      int port = 9000 + floor; 
+      int port = 9000 + floor;
       String uiUri = "http://localhost:" + port;
 
       HttpRequest request =

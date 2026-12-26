@@ -24,6 +24,7 @@ public class ElevatorServer {
     String basePath = "/api/v1/elevators/" + elevatorId;
     String statusPath = basePath + "/status";
     String stopsPath = basePath + "/stops";
+    String checkRequestCostPath = basePath + "/checkrequestcost";
 
     HttpHandler commandHandler = new ElevatorHandler(elevatorId, elevator);
 
@@ -34,6 +35,8 @@ public class ElevatorServer {
     System.out.println("ElevatorServer [" + elevatorId + "] is listening on port " + port);
     System.out.println(" -> GET  status: http://localhost:" + port + statusPath);
     System.out.println(" -> POST stops:  http://localhost:" + port + stopsPath);
+    System.out.println(
+        " -> POST checkrequestcost:  http://localhost:" + port + checkRequestCostPath);
   }
 
   public void stop() {

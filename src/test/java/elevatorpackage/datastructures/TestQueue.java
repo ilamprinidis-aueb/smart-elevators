@@ -1,10 +1,9 @@
 package elevatorpackage.datastructures;
 
+import datastructures.Queue;
 import org.junit.Assert;
 import org.junit.Before;
 import org.junit.Test;
-
-import datastructures.Queue;
 
 public class TestQueue {
   private Queue<Integer> queue;
