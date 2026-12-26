@@ -2,9 +2,10 @@ package datastructures;
 
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.function.LongUnaryOperator;
-
+import java.util.Random;
 
 public class Path {
     public enum StopType {
@@ -17,9 +18,11 @@ public class Path {
 
     public int currentPosition;
     public int currentLoad; //Number of people inside
-    public List<Stop> stops = new ArrayList<Stop>();
 
-    private final int CAPACITY = 2;
+    public List<Stop> stops = new ArrayList<Stop>();
+    public List<Request> requests = new ArrayList<Request>();
+
+    private final int CAPACITY = 1;
     private final int FUEL_COST = 10;
     // 5 -> 25
     private final LongUnaryOperator WAIT_COST = x -> x;
@@ -35,18 +38,44 @@ public class Path {
             msg += s.floor;
             msg += (s.type==StopType.PICKUP ? "-PU, " : "-DO, "); //pickup-dropoff
         }
+        msg += ("Cost : " + calculateCost()); //pickup-dropoff
         return "Path: "+msg;
-    }
-
-    public Path(int currentFloor, List<Stop>stops) {
-        this.currentPosition = currentFloor;
-        this.stops = stops;
     }
 
     public Path(int currentFloor) {
         this.currentPosition = currentFloor;
         this.stops = new ArrayList<Stop> ();
     }
+
+    public Path(int currentFloor, List<Request> requests) {
+        this.currentPosition = currentFloor;
+        this.stops = new ArrayList<Stop> ();
+        this.requests = new ArrayList<Request>(requests);        
+        for (Request r : requests) {
+            this.addRequest(r);
+        }
+    }
+
+    public void copyFrom(Path path) {
+        stops.clear();
+        stops.addAll(path.stops);
+        
+        requests.clear();
+        requests.addAll(path.requests);
+    }
+
+    public void optimizeWithShuffling(int n) {
+        List<Request> newRequestList = new ArrayList<Request>(requests);
+        for (int i = 0; i < n; i++) {
+            Collections.shuffle(newRequestList);
+            Path newPath = new Path(currentPosition, newRequestList);
+            //System.out.println("Shuffled Request cost:" + newPath.calculateCost());
+            if (newPath.calculateCost() < calculateCost()) {
+                copyFrom(newPath);
+            }
+        }
+    }
+
 
     public long calculateFuel(List<Stop> route) {
         long fuel = 0;
@@ -86,17 +115,9 @@ public class Path {
 
     //Fake name, this is not optimal 
     //Requests (10,11,0), (10,9,0), (11,12,0) proves that  :(
-    public static Path optimalPath(ArrayList<Request> requests  , int currentFloor) {
-        Path ans = new Path(currentFloor);
-        for (Request r : requests) {
-            ans.addRequest(r);
-        }
-        return ans;
-    }
-/*
+
     public long ImagineRequest(Request r) {
         long costBefore = calculateCost();
-        List<Stop> bestStops = new ArrayList<Stop>();
         long bestCost = Long.MAX_VALUE;
 
         for (int i = 0; i <= stops.size(); i++){
@@ -109,21 +130,17 @@ public class Path {
                 long cost = this.calculateCost();
                 if (cost < bestCost) {
                     bestCost = cost;
-                    bestStops = new ArrayList<Stop>(stops);
                 }
                 stops.remove(j);
             }
-
             stops.remove(i);
         }
-        stops.clear();
-        stops.addAll(bestStops);
-
         return calculateCost()-costBefore;
     }
-*/
+
     //Ο(n^3)
     public long addRequest(Request r) {
+        requests.add(r);
         long costBefore = calculateCost();
 
         List<Stop> bestStops = new ArrayList<Stop>();
@@ -177,12 +194,18 @@ public class Path {
     public static void main(String args[]) {
         long now = Instant.now().getEpochSecond();
 
-        Path path = new Path(0);
-        System.out.println(path.addRequest(new Request(1, 2, now)));
-        System.out.println(path.addRequest(new Request(2, 3, now)));
-        System.out.println(path.addRequest(new Request(1, 3, now)));
-        System.out.println(path.addRequest(new Request(3, 1, now)));
+        Path path = new Path(1);
+        Random r = new Random(0);
+        for (int i=0; i<30; i++){
+            int from = r.nextInt()%100;
+            int to = r.nextInt()%100;
 
+            System.out.println("( "+from+", "+to+")");
+            path.addRequest(new Request(from, to, now));
+
+        }
         System.out.println(path);
+        path.optimizeWithShuffling(5);
+
     }
 }
