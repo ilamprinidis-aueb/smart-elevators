@@ -153,7 +153,7 @@ public class Elevator implements Runnable {
     // then the target floor becomes the front of the queue and removes this floor from the queue
     if (targetFloor == Integer.MAX_VALUE && !elevatorPath.empty()) {
       targetFloor = elevatorPath.getFront();
-      elevatorPath.popStop();
+      elevatorPath.reachedStop();
 
       if (targetFloor > floor) { // choose Direction
         stopped = false;
@@ -246,7 +246,7 @@ public class Elevator implements Runnable {
       targetFloorQueue.push(elevatorRequest.sourceFloor);
       targetFloorQueue.push(elevatorRequest.destinationFloor);
       */
-      elevatorPath.addRequestFromElevator(
+      elevatorPath.createAndAddRequest(
           elevatorRequest.sourceFloor, elevatorRequest.destinationFloor);
     } catch (IllegalStateException e) {
       System.out.println(e);

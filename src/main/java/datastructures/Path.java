@@ -12,15 +12,21 @@ public class Path {
     DROPOFF
   }
 
-  public record Stop(int floor, StopType type, long timestamp, int requestID) {}
+  public enum RequestStatus {
+    WAITING,
+    PICKED,
+  }
+
+  public record Stop(int floor, StopType type, long timestamp, int id) {}
   ;
 
-  public record Request(int from, int to, long timestamp, int requestID) {}
+  public record Request(int from, int to, long timestamp, int id, RequestStatus status) {}
   ;
 
+  
   public int currentPosition;
   public int currentLoad; // Number of people inside
-  public int nextRequestID = 0;
+  public int nextid = 0;
 
   public List<Stop> stops = new ArrayList<Stop>();
   public List<Request> requests = new ArrayList<Request>();
@@ -34,20 +40,26 @@ public class Path {
   static final int DOORS_DELAY = 8;
   static final int MOVE_DELAY = 5;
 
-  public Path(int currentFloor, int CAPACITY) {
+  public Path(int currentFloor, int capacity) {
     this.currentPosition = currentFloor;
     this.stops = new ArrayList<Stop>();
-    this.CAPACITY = CAPACITY;
+    this.CAPACITY = capacity;
   }
 
-  public Path(int currentFloor, int CAPACITY, List<Request> requests) {
+  public Path(int currentFloor, int capacity, List<Request> requests) {
     this.currentPosition = currentFloor;
     this.stops = new ArrayList<Stop>();
-    this.CAPACITY = CAPACITY;
+    this.CAPACITY = capacity;
     this.requests = new ArrayList<Request>(requests);
+    calculatePath();
+  }
+
+  private void calculatePath() {
+    stops.clear();
     for (Request r : requests) {
       this.addRequest(r);
     }
+    //optimizeWithShuffling(5);
   }
 
   public void copyFrom(Path path) {
@@ -107,19 +119,33 @@ public class Path {
     return cost;
   }
 
-  // Ο(n^3)
-  public long addRequest(Request r) {
-    requests.add(r);
+  // Used by calculatePath only!!!
+  private long addRequest(Request r) {
     long costBefore = calculateCost();
 
     List<Stop> bestStops = new ArrayList<Stop>();
     long bestCost = Long.MAX_VALUE;
 
-    for (int i = 0; i <= stops.size(); i++) {
-      stops.add(i, new Stop(r.from, StopType.PICKUP, r.timestamp, r.requestID));
+    if (r.status == RequestStatus.WAITING) {
+      for (int i = 0; i <= stops.size(); i++) {
+        stops.add(i, new Stop(r.from, StopType.PICKUP, r.timestamp, r.id));
+  
+        for (int j = i + 1; j <= stops.size(); j++) {
+          stops.add(j, new Stop(r.to, StopType.DROPOFF, r.timestamp, r.id));
 
-      for (int j = i + 1; j <= stops.size(); j++) {
-        stops.add(j, new Stop(r.to, StopType.DROPOFF, r.timestamp, r.requestID));
+          long cost = this.calculateCost();
+          if (this.checkCapacity() && cost < bestCost) {
+            bestCost = cost;
+            bestStops = new ArrayList<Stop>(stops);
+          }
+          stops.remove(j);
+        }
+
+        stops.remove(i);
+      }
+    } else if (r.status == RequestStatus.PICKED) {
+      for (int j = 0; j <= stops.size(); j++) {
+        stops.add(j, new Stop(r.to, StopType.DROPOFF, r.timestamp, r.id));
 
         long cost = this.calculateCost();
         if (this.checkCapacity() && cost < bestCost) {
@@ -128,12 +154,12 @@ public class Path {
         }
         stops.remove(j);
       }
-
-      stops.remove(i);
     }
-    // System.out.println("The request reached the result :" + bestStops);
+
+
     stops.clear();
     stops.addAll(bestStops);
+    //System.out.println("The request reached the result :" + stops);
 
     return calculateCost() - costBefore;
   }
@@ -153,31 +179,51 @@ public class Path {
     return true;
   }
 
-  public void addRequestFromElevator(int sourceFloor, int destinationFloor) {
+  public void createAndAddRequest(int sourceFloor, int destinationFloor) {
     long now = Instant.now().getEpochSecond();
-    Request request = new Request(sourceFloor, destinationFloor, now, nextRequestID++);
-    nextRequestID %= MAX_REQUEST_ID;
-    addRequest(request);
-    optimizeWithShuffling(5);
+    Request request = new Request(sourceFloor, destinationFloor, now, nextid++, RequestStatus.WAITING);
+    nextid %= MAX_REQUEST_ID;
+    requests.add(request);
+    calculatePath();
   }
 
-  public void popStop() {
-    int lastStop = stops.get(0).floor;
-    currentPosition = lastStop;
-    while (!stops.isEmpty() && lastStop == stops.get(0).floor) {
-      if (stops.get(0).type == StopType.DROPOFF) {
-        int id = stops.get(0).requestID;
+  public void updateFloor(int floor) {
+    currentPosition = floor;
+  } 
+
+  public void reachedStop() {
+    Stop lastStop = stops.get(0);
+
+    int floor = lastStop.floor;
+
+    while (!stops.isEmpty() && floor == stops.get(0).floor) {
+      Stop topStop = stops.get(0); 
+      int id = topStop.id;
+      if (topStop.type == StopType.DROPOFF) {
         if (!removeRequest(id)) {
           throw new IllegalStateException(
               "Tried to remove request with id " + id + " but it does not exist.");
         }
+      } else if (topStop.type == StopType.PICKUP) {
+        updateRequestToPicked(id);
       }
-      stops.remove(0);
     }
+  }
+  public void updateRequestToPicked(int id) {
+    for (int i = 0; i < requests.size(); i++) {
+      Request r = requests.get(i);
+      if (r.id == id) {
+        requests.add(new Request(r.from, r.to,r.timestamp, r.id, RequestStatus.PICKED));
+        requests.remove(i);      
+      }
+    }
+    calculatePath();
   }
 
   public boolean removeRequest(int id) {
-    return requests.removeIf(req -> req.requestID == id);
+    boolean a = requests.removeIf(req -> req.id == id);
+    calculatePath();
+    return a;
   }
 
   public int getFront() {
@@ -193,7 +239,7 @@ public class Path {
     String msg = "";
     for (Stop s : stops) {
       msg += s.floor;
-      msg += (s.type == StopType.PICKUP ? "-PU, " : "-DO, "); // pickup-dropoff
+      msg += (s.type == StopType.PICKUP) ? "-PU, " : "-DO, "; // pickup-dropoff
     }
     msg += ("Cost : " + calculateCost()); // pickup-dropoff
     return "Path: " + msg;
@@ -203,14 +249,14 @@ public class Path {
     long now = Instant.now().getEpochSecond();
     long costBefore = calculateCost();
     long bestCost = Long.MAX_VALUE;
-    Request r = new Request(sourceFloor, destinationFloor, now, -1);
+    Request r = new Request(sourceFloor, destinationFloor, now, -1, RequestStatus.WAITING);
 
     for (int i = 0; i <= stops.size(); i++) {
 
-      stops.add(i, new Stop(r.from, StopType.PICKUP, r.timestamp, r.requestID));
+      stops.add(i, new Stop(r.from, StopType.PICKUP, r.timestamp, r.id));
 
       for (int j = i + 1; j <= stops.size(); j++) {
-        stops.add(j, new Stop(r.to, StopType.DROPOFF, r.timestamp, r.requestID));
+        stops.add(j, new Stop(r.to, StopType.DROPOFF, r.timestamp, r.id));
 
         long cost = this.calculateCost();
         if (cost < bestCost) {
@@ -223,5 +269,15 @@ public class Path {
     }
 
     return bestCost - costBefore;
+  }
+
+  public static void main(String args[]) {
+    Path myPath = new Path(1,1);
+    myPath.createAndAddRequest(1,2);
+    myPath.createAndAddRequest(2,3);
+    myPath.createAndAddRequest(3,1);
+    System.out.println(myPath);
+    myPath.reachedStop();
+    System.out.println(myPath);
   }
 }
