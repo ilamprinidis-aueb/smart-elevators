@@ -9,7 +9,7 @@ import java.util.NoSuchElementException;
  * the decider method to implement a new algorithm.
  */
 public abstract class DispatchAlgorithm {
-  private ElevatorClient elevatorClient;
+  protected ElevatorClient elevatorClient;
   protected final LinkedList<String> elevatorIds = new LinkedList<>();
 
   public void setElevatorClient(ElevatorClient ec) {

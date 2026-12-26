@@ -1,4 +1,4 @@
-package elevatorpackage.datastructures;
+package datastructures;
 
 /**
  * Queue

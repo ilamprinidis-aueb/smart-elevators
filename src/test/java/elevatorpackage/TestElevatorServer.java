@@ -1,6 +1,7 @@
 package elevatorpackage;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import elevatorpackage.Elevator.ElevatorStatusResponse;
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
@@ -25,7 +26,7 @@ public class TestElevatorServer {
   public void setup() throws Exception {
     // Reset static values and start an elevator + server on separate ports
     Elevator.oneSecond = 50;
-    elevator = new Elevator(1.7, 2.0, 2.4, 2.0, ELEVATOR_ID);
+    elevator = new Elevator(1.7, 2.0, 2.4, 2.0, ELEVATOR_ID, 2);
 
     server = new ElevatorServer(elevator, TEST_SERVER_PORT, "A");
     server.start();
@@ -56,8 +57,7 @@ public class TestElevatorServer {
 
     Assert.assertEquals("failure - expected HTTP 200", 200, response.statusCode());
 
-    ElevatorServer.ElevatorStatusResponse status =
-        mapper.readValue(response.body(), ElevatorServer.ElevatorStatusResponse.class);
+    ElevatorStatusResponse status = mapper.readValue(response.body(), ElevatorStatusResponse.class);
 
     Assert.assertEquals("failure - wrong elevator ID", ELEVATOR_ID, status.elevatorId());
     Assert.assertEquals("failure - wrong operating state", "NORMAL", status.operatingState());

@@ -8,8 +8,8 @@ public class CentralControl {
   private static final CentralControl instance = new CentralControl();
 
   private CentralServer centralServer = new CentralServer(8080);
-  private DispatchAlgorithm dispatchAlgorithm = new NextElevatorInList();
   private ElevatorClient elevatorClient = new ElevatorClient();
+  private DispatchAlgorithm dispatchAlgorithm = new CostEfficientDispatch();
 
   {
     centralServer.setDispatchAlgorithm(dispatchAlgorithm);
