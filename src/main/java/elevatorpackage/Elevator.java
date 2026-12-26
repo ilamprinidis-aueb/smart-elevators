@@ -20,22 +20,31 @@ public class Elevator implements Runnable {
     OVERLOADED
   };
 
+  public record ElevatorStatusResponse(
+      String elevatorId,
+      String operatingState,
+      int currentFloor,
+      String direction,
+      String doorState) {}
+
+  public record ElevatorRequest(int sourceFloor, int destinationFloor) {}
+
   public static int oneSecond = 1000; // .sleep(1000) is equal to one second
   static double heightBetweenFloorsMeters = 3; // meters
   static int fps = 30; // how many times the elevator will change position in 1 second
 
-  private Cage cage; // not used
-  private Motor motor;
-  private Door door;
-  private String elevatorID;
+  Cage cage; // not used
+  Motor motor;
+  Door door;
+  String elevatorID;
   private Queue<Integer> targetFloorQueue = new Queue<>();
-  private volatile int floor; // last floor the elevator was
-  private volatile ElevatorPosition altitude; // meters
-  private volatile int targetFloor; // -1 means there is no target floor
-  private volatile Direction direction;
-  private volatile OperatingState operatingState;
-  private volatile boolean running;
-  private volatile boolean stopped;
+  volatile int floor; // last floor the elevator was
+  volatile ElevatorPosition altitude; // meters
+  volatile int targetFloor; // -1 means there is no target floor
+  volatile Direction direction;
+  volatile OperatingState operatingState;
+  volatile boolean running;
+  volatile boolean stopped;
 
   private ElevatorServer server;
   private CentralClient client;
@@ -86,7 +95,7 @@ public class Elevator implements Runnable {
     client = new CentralClient();
     // Register στην εκκίνηση
     try {
-      client.registerElevator(String.valueOf(elevatorId));
+      client.registerElevator(elevatorId);
     } catch (InterruptedException e) {
       Thread.currentThread().interrupt();
     }
@@ -217,58 +226,23 @@ public class Elevator implements Runnable {
     }
   }
 
-  public String getElevatorID() {
-    return elevatorID;
-  }
-
-  public synchronized int getFloor() {
-    return floor;
-  }
-
-  public synchronized Direction getDirection() {
-    return direction;
-  }
-
-  public synchronized OperatingState getOperatingState() {
-    return operatingState;
+  public synchronized ElevatorStatusResponse getElevatorStatus() {
+    return new ElevatorStatusResponse(
+        elevatorID, operatingState.name(), floor, direction.name(), door.getDoorStatus().name());
   }
 
   public synchronized void setOperatingState(OperatingState operatingState) {
     this.operatingState = operatingState;
   }
 
-  public synchronized Door.DoorStatus getDoorStatus() {
-    return door.getDoorStatus();
-  }
-
-  public synchronized void addTargetFloor(int fromFloor, int targetFloor) {
+  public synchronized void addRequest(ElevatorRequest elevatorRequest) {
     try {
-      targetFloorQueue.push(fromFloor);
-      targetFloorQueue.push(targetFloor);
+      targetFloorQueue.push(elevatorRequest.sourceFloor);
+      targetFloorQueue.push(elevatorRequest.destinationFloor);
     } catch (IllegalStateException e) {
       System.out.println(e);
     }
     return;
-  }
-
-  public synchronized int getTargetFloor() {
-    return targetFloor;
-  }
-
-  public synchronized boolean isRunning() {
-    return running;
-  }
-
-  public synchronized double getAltitude() {
-    return altitude.getPosition();
-  }
-
-  public double getSpeed() {
-    return motor.getSpeed();
-  }
-
-  public synchronized String getStatus() {
-    return elevatorID + " " + direction.name() + " " + door.getDoorStatus().name();
   }
 
   public synchronized void stop() {
