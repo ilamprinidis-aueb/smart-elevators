@@ -17,7 +17,9 @@ public record RunConfig(
     Duration timeout,
     long pollIntervalMs,
     boolean lenient,
-    Integer listenPort) {
+    Integer listenPort,
+    int repeat,
+    Path csvFile) {
 
   public static final String USAGE =
       String.join(
@@ -34,7 +36,10 @@ public record RunConfig(
           "  --listen <port>            ακούμε γεγονότα από τους ανελκυστήρες στο POST"
               + " /api/v1/evaluation/events",
           "  --lenient                  σενάριο και σε CC χωρίς /status, /config, /metrics (μόνο"
-              + " προειδοποιήσεις)");
+              + " προειδοποιήσεις)",
+          "  --repeat <N>               τρέχει το σενάριο N φορές και δίνει μέσο όρο (προεπιλογή:"
+              + " 1)",
+          "  --csv <αρχείο.csv>         γράφει τα αποτελέσματα και σε αρχείο CSV");
 
   /**
    * Διαβάζει τα ορίσματα της main. Πετάει IllegalArgumentException με κατανοητό μήνυμα αν κάτι
@@ -84,6 +89,12 @@ public record RunConfig(
           "Με --poll 0 δεν ρωτάμε τους ανελκυστήρες, οπότε χρειάζεται --listen <port>");
     }
 
+    int repeat = Integer.parseInt(options.getOrDefault("repeat", "1"));
+    if (repeat < 1) {
+      throw new IllegalArgumentException("Το --repeat πρέπει να είναι τουλάχιστον 1");
+    }
+    Path csv = options.containsKey("csv") ? Path.of(options.get("csv")) : null;
+
     return new RunConfig(
         stripSlash(cc),
         parseElevators(options.getOrDefault("elevators", "")),
@@ -92,7 +103,9 @@ public record RunConfig(
         Duration.ofSeconds(Long.parseLong(options.getOrDefault("timeout", "600"))),
         poll,
         lenient,
-        listen);
+        listen,
+        repeat,
+        csv);
   }
 
   /** "A=http://h:8081,B=http://h:8082" → {A: http://h:8081, B: http://h:8082} */
