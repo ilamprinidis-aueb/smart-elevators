@@ -24,12 +24,12 @@ public class Path {
   ;
 
   
-  public int currentPosition;
-  public int currentLoad; // Number of people inside
-  public int nextid = 0;
+  private int currentPosition;
+  private int nextid = 0;
 
-  public List<Stop> stops = new ArrayList<Stop>();
-  public List<Request> requests = new ArrayList<Request>();
+  private List<Stop> stops = new ArrayList<Stop>();
+
+  private List<Request> requests = new ArrayList<Request>();
 
   private final int CAPACITY;
   private final int FUEL_COST = 10;
@@ -52,17 +52,22 @@ public class Path {
     this.CAPACITY = capacity;
     this.requests = new ArrayList<Request>(requests);
   }
-
-  public void calculatePath() {
+  
+  public void calculatePath(long now) {
     stops.clear();
     for (Request r : requests) {
-      this.calculateRequest(r);
+      if (r.status() == RequestStatus.PICKED){ 
+        calculateRequest(r, now);
+      }
     }
-    //optimizeWithShuffling(5);
+    for (Request r : requests) {
+      if (r.status() == RequestStatus.WAITING){
+        calculateRequest(r, now);
+      }
+    }
   }
 
-  private long calculateRequest(Request r) {
-    long costBefore = calculateCost();
+  private void calculateRequest(Request r, long now) {
 
     List<Stop> bestStops = new ArrayList<Stop>();
     long bestCost = Long.MAX_VALUE;
@@ -74,7 +79,7 @@ public class Path {
         for (int j = i + 1; j <= stops.size(); j++) {
           stops.add(j, new Stop(r.to, StopType.DROPOFF, r.timestamp, r.id));
 
-          long cost = this.calculateCost();
+          long cost = this.calculateCost(now);
           if (this.checkCapacity() && cost < bestCost) {
             bestCost = cost;
             bestStops = new ArrayList<Stop>(stops);
@@ -88,7 +93,7 @@ public class Path {
       for (int j = 0; j <= stops.size(); j++) {
         stops.add(j, new Stop(r.to, StopType.DROPOFF, r.timestamp, r.id));
 
-        long cost = this.calculateCost();
+        long cost = this.calculateCost(now);
         if (this.checkCapacity() && cost < bestCost) {
           bestCost = cost;
           bestStops = new ArrayList<Stop>(stops);
@@ -102,7 +107,7 @@ public class Path {
     stops.addAll(bestStops);
     //System.out.println("The request reached the result :" + stops);
 
-    return calculateCost() - costBefore;
+    return ;
   }
 
   private void copyFrom(Path path) {
@@ -114,12 +119,17 @@ public class Path {
   }
 
   public void optimizeWithShuffling(int n) {
+    long now = Instant.now().getEpochSecond();
+
+    calculatePath(now);
+
     List<Request> newRequestList = new ArrayList<Request>(requests);
     for (int i = 0; i < n; i++) {
       Collections.shuffle(newRequestList);
       Path newPath = new Path(currentPosition, CAPACITY, newRequestList);
-      System.out.println("Shuffled Request cost:" + newPath.calculateCost());
-      if (newPath.calculateCost() < calculateCost()) {
+      newPath.calculatePath(now);
+
+      if (newPath.calculateCost(now) < calculateCost(now)) {
         copyFrom(newPath);
       }
     }
@@ -136,36 +146,37 @@ public class Path {
   }
 
   private long calculateDelayCost(
-      List<Stop> route, LongUnaryOperator waitTimeCost) { // waitTimecost x->x
+      List<Stop> route, long now, LongUnaryOperator waitTimeCost) { // waitTimecost x->x
     long delayCost = 0;
-    long time = Instant.now().getEpochSecond();
     int previousFloor = currentPosition;
 
     for (Stop stop : route) {
-      time += (long) Math.abs(stop.floor - previousFloor) * MOVE_DELAY;
+      now += (long) Math.abs(stop.floor - previousFloor) * MOVE_DELAY;
 
       if (previousFloor != stop.floor) {
-        time += DOORS_DELAY;
+        now += DOORS_DELAY;
       }
       if (stop.type == StopType.DROPOFF) {
-        delayCost += waitTimeCost.applyAsLong(time - stop.timestamp);
+        delayCost += waitTimeCost.applyAsLong(now - stop.timestamp);
       }
       previousFloor = stop.floor;
     }
     return delayCost;
   }
 
-  private long calculateCost() {
+  private long calculateCost(long now) {
     long cost = 0;
     cost += calculateFuel(stops) * FUEL_COST;
-    cost += calculateDelayCost(stops, WAIT_COST);
+    cost += calculateDelayCost(stops, now, WAIT_COST);
     return cost;
   }
 
   // Used by calculatePath only!!!
 
   private boolean checkCapacity() {
-    int inside = currentLoad;
+    int inside = (int) requests.stream()
+      .filter(r -> r.status() == RequestStatus.PICKED)
+      .count();
     for (Stop s : stops) {
       if (s.type == StopType.PICKUP) {
         inside++;
@@ -191,9 +202,13 @@ public class Path {
   } 
 
   public void reachedStop() {
+    if (stops.isEmpty()) {
+      return;
+    }
     Stop lastStop = stops.get(0);
 
     int floor = lastStop.floor;
+    currentPosition = floor; //uneeded, but why not
 
     while (!stops.isEmpty() && floor == stops.get(0).floor) {
       Stop topStop = stops.get(0); 
@@ -214,8 +229,7 @@ public class Path {
     for (int i = 0; i < requests.size(); i++) {
       Request r = requests.get(i);
       if (r.id == id) {
-        requests.add(new Request(r.from, r.to,r.timestamp, r.id, RequestStatus.PICKED));
-        requests.remove(i);      
+        requests.set(i, new Request(r.from, r.to, r.timestamp, r.id, RequestStatus.PICKED));
       }
     }
   }
@@ -225,6 +239,10 @@ public class Path {
     return a;
   }
 
+  /**
+   * Only works with non-empty paths.
+   * @return
+   */
   public int getFront() {
     return stops.get(0).floor;
   }
@@ -240,18 +258,19 @@ public class Path {
       msg += s.floor;
       msg += (s.type == StopType.PICKUP) ? "-PU, " : "-DO, "; // pickup-dropoff
     }
-    msg += ("Cost : " + calculateCost()); // pickup-dropoff
     return "Path: " + msg;
   }
 
-  public long ImagineRequest(int sourceFloor, int destinationFloor) {
+  public long imagineRequest(int sourceFloor, int destinationFloor) {
+    long now = Instant.now().getEpochSecond();
+
     Path copy =  new Path(currentPosition, CAPACITY);
     copy.copyFrom(this);
     copy.addRequest(sourceFloor, destinationFloor);
-    copy.calculatePath();
+    copy.calculatePath(now);
 
-    calculatePath();
-    return copy.calculateCost() - calculateCost();
+    calculatePath(now);
+    return copy.calculateCost(now) - calculateCost(now);
   }
 
   public static void main(String args[]) {
@@ -260,12 +279,13 @@ public class Path {
     myPath.addRequest(2,3);
     myPath.addRequest(3,1);
     
+    long now = Instant.now().getEpochSecond();
     System.out.println("1"+myPath);
-    myPath.calculatePath();
+    myPath.calculatePath(now);
     System.out.println("2"+myPath);
     myPath.reachedStop();
     System.out.println("3"+myPath);
-    myPath.calculatePath();
+    myPath.calculatePath(now);
     System.out.println("4"+myPath);
 
   }

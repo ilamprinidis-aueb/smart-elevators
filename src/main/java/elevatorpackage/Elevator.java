@@ -3,6 +3,7 @@ package elevatorpackage;
 import datastructures.*;
 import elevatorpackage.elevatorelements.*;
 import java.io.IOException;
+import java.time.Instant;
 
 public class Elevator implements Runnable {
 
@@ -209,6 +210,7 @@ public class Elevator implements Runnable {
     if (Math.abs(altitude.getPosition() - floor * heightBetweenFloorsMeters)
         >= heightBetweenFloorsMeters) { // if it reached a new floor, we update the floor variable
       floor += dir;
+      elevatorPath.updateFloor(floor);
       System.out.println("Elevator " + elevatorID + " is in floor " + floor);
     }
   }
@@ -248,7 +250,7 @@ public class Elevator implements Runnable {
       */
       elevatorPath.addRequest(
           elevatorRequest.sourceFloor, elevatorRequest.destinationFloor);
-      elevatorPath.calculatePath();
+      elevatorPath.calculatePath(Instant.now().getEpochSecond());
     } catch (IllegalStateException e) {
       System.out.println(e);
     }
@@ -256,7 +258,7 @@ public class Elevator implements Runnable {
   }
 
   public synchronized long checkRequestCost(ElevatorRequest elevatorRequest) {
-    return elevatorPath.ImagineRequest(
+    return elevatorPath.imagineRequest(
         elevatorRequest.sourceFloor, elevatorRequest.destinationFloor);
   }
 
