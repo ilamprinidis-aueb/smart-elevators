@@ -53,7 +53,7 @@ public class Path {
     this.requests = new ArrayList<Request>(requests);
   }
   
-  public void calculatePath(long now) {
+  public synchronized void calculatePath(long now) {
     stops.clear();
     for (Request r : requests) {
       if (r.status() == RequestStatus.PICKED){ 
@@ -67,7 +67,7 @@ public class Path {
     }
   }
 
-  private void calculateRequest(Request r, long now) {
+  private synchronized void calculateRequest(Request r, long now) {
 
     List<Stop> bestStops = new ArrayList<Stop>();
     long bestCost = Long.MAX_VALUE;
@@ -110,7 +110,7 @@ public class Path {
     return ;
   }
 
-  private void copyFrom(Path path) {
+  private synchronized void copyFrom(Path path) {
     stops.clear();
     stops.addAll(path.stops);
 
@@ -118,7 +118,7 @@ public class Path {
     requests.addAll(path.requests);
   }
 
-  public void optimizeWithShuffling(int n) {
+  public synchronized void optimizeWithShuffling(int n) {
     long now = Instant.now().getEpochSecond();
 
     calculatePath(now);
@@ -135,7 +135,7 @@ public class Path {
     }
   }
 
-  private long calculateFuel(List<Stop> route) {
+  private synchronized long calculateFuel(List<Stop> route) {
     long fuel = 0;
     int previousFloor = currentPosition;
     for (Stop stop : route) {
@@ -145,7 +145,7 @@ public class Path {
     return fuel;
   }
 
-  private long calculateDelayCost(
+  private synchronized long calculateDelayCost(
       List<Stop> route, long now, LongUnaryOperator waitTimeCost) { // waitTimecost x->x
     long delayCost = 0;
     int previousFloor = currentPosition;
@@ -164,7 +164,7 @@ public class Path {
     return delayCost;
   }
 
-  private long calculateCost(long now) {
+  private synchronized long calculateCost(long now) {
     long cost = 0;
     cost += calculateFuel(stops) * FUEL_COST;
     cost += calculateDelayCost(stops, now, WAIT_COST);
@@ -173,7 +173,7 @@ public class Path {
 
   // Used by calculatePath only!!!
 
-  private boolean checkCapacity() {
+  private synchronized boolean checkCapacity() {
     int inside = (int) requests.stream()
       .filter(r -> r.status() == RequestStatus.PICKED)
       .count();
@@ -190,18 +190,18 @@ public class Path {
     return true;
   }
 
-  public void addRequest(int sourceFloor, int destinationFloor) {
+  public synchronized void addRequest(int sourceFloor, int destinationFloor) {
     long now = Instant.now().getEpochSecond();
     Request request = new Request(sourceFloor, destinationFloor, now, nextid++, RequestStatus.WAITING);
     nextid %= MAX_REQUEST_ID;
     requests.add(request);
   }
 
-  public void updateFloor(int floor) {
+  public synchronized void updateFloor(int floor) {
     currentPosition = floor;
   } 
 
-  public void reachedStop() {
+  public synchronized void reachedStop() {
     if (stops.isEmpty()) {
       return;
     }
@@ -225,7 +225,7 @@ public class Path {
     }
   }
 
-  private void updateRequestToPicked(int id) {
+  private synchronized void updateRequestToPicked(int id) {
     for (int i = 0; i < requests.size(); i++) {
       Request r = requests.get(i);
       if (r.id == id) {
@@ -234,25 +234,23 @@ public class Path {
     }
   }
 
-  public boolean removeRequest(int id) {
-    boolean a = requests.removeIf(req -> req.id == id);
-    return a;
+  public synchronized boolean removeRequest(int id) {
+    return requests.removeIf(req -> req.id == id);
+  }
+
+  public synchronized boolean isEmpty() {
+    return stops.isEmpty();
   }
 
   /**
    * Only works with non-empty paths.
-   * @return
    */
-  public int getFront() {
+  public synchronized int getFront() {
     return stops.get(0).floor;
   }
 
-  public boolean empty() {
-    return stops.isEmpty();
-  }
-
   @Override
-  public String toString() {
+  public synchronized String toString() {
     String msg = "";
     for (Stop s : stops) {
       msg += s.floor;
@@ -261,7 +259,24 @@ public class Path {
     return "Path: " + msg;
   }
 
-  public long imagineRequest(int sourceFloor, int destinationFloor) {
+  public synchronized String printAll() {
+    String msg = "\nStops :\n";
+
+    for (Stop s : stops) {
+      msg += s.floor;
+      msg += (s.type == StopType.PICKUP) ? "-PU, " : "-DO, "; // pickup-dropoff
+    }
+    msg += "\n Requests :\n";
+
+    for (Request s : requests) {
+      msg += "{"+s.from+","+s.to+","+s.status+"}";
+    }
+    msg += "\n";
+
+    return msg;
+  }
+
+  public synchronized long imagineRequest(int sourceFloor, int destinationFloor) {
     long now = Instant.now().getEpochSecond();
 
     Path copy =  new Path(currentPosition, CAPACITY);
@@ -269,24 +284,20 @@ public class Path {
     copy.addRequest(sourceFloor, destinationFloor);
     copy.calculatePath(now);
 
-    calculatePath(now);
+    calculatePath(now); //Imagine Request can be called withoud updating the object path
     return copy.calculateCost(now) - calculateCost(now);
   }
 
   public static void main(String args[]) {
-    Path myPath = new Path(1,1);
-    myPath.addRequest(1,2);
-    myPath.addRequest(2,3);
-    myPath.addRequest(3,1);
+    Path myPath = new Path(11,1);
+    
+    myPath.addRequest(12,14);
+    myPath.addRequest(2,12);
     
     long now = Instant.now().getEpochSecond();
-    System.out.println("1"+myPath);
     myPath.calculatePath(now);
-    System.out.println("2"+myPath);
-    myPath.reachedStop();
-    System.out.println("3"+myPath);
-    myPath.calculatePath(now);
-    System.out.println("4"+myPath);
+
+    System.out.println(myPath.printAll());
 
   }
 }

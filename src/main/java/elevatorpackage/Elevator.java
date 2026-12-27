@@ -93,7 +93,7 @@ public class Elevator implements Runnable {
     try {
       server.start();
     } catch (IOException e) {
-      System.out.println("Elevator Server interrupted, ID: " + elevatorID);
+      System.out.println("\nElevator Server interrupted, ID: " + elevatorID);
     }
 
     new Thread(this).start();
@@ -111,6 +111,7 @@ public class Elevator implements Runnable {
   public void run() {
     running = true;
     while (running) {
+      System.out.print("\rElevator " + elevatorID + " is in floor " + floor);
       checkState();
     }
   }
@@ -134,6 +135,7 @@ public class Elevator implements Runnable {
 
   private void normalState() {
     checkTargetFloor();
+    checkDirection();
     move();
   }
 
@@ -150,12 +152,13 @@ public class Elevator implements Runnable {
   }
 
   private void checkTargetFloor() {
-    // if currently there is no target floor but there are target floors in the queue
-    // then the target floor becomes the front of the queue and removes this floor from the queue
-    if (targetFloor == Integer.MAX_VALUE && !elevatorPath.empty()) {
+    if (!elevatorPath.isEmpty()) {
       targetFloor = elevatorPath.getFront();
-      elevatorPath.reachedStop();
+    }
+  }
 
+  private void checkDirection(){
+    if (targetFloor != Integer.MAX_VALUE){
       if (targetFloor > floor) { // choose Direction
         stopped = false;
         direction = Direction.UP;
@@ -164,12 +167,11 @@ public class Elevator implements Runnable {
         direction = Direction.DOWN;
       } else { // the target floor is the current floor
         direction = Direction.IDLE;
-        targetFloor = Integer.MAX_VALUE;
         if (stopped) {
-          motor.openDoors();
+          reachedDestination();
         }
       }
-    } else if (targetFloor == Integer.MAX_VALUE && elevatorPath.empty()) {
+    } else if (targetFloor == Integer.MAX_VALUE && elevatorPath.isEmpty()) {
       stopped = true;
     }
   }
@@ -179,15 +181,11 @@ public class Elevator implements Runnable {
       case UP:
         if (altitude.getPosition() < targetFloor * heightBetweenFloorsMeters) {
           moveTowards(1);
-        } else { // the Elevator reached its destination
-          reachedDestination();
         }
         break;
       case DOWN:
         if (altitude.getPosition() > targetFloor * heightBetweenFloorsMeters) {
           moveTowards(-1);
-        } else { // the Elevator reached its destination
-          reachedDestination();
         }
         break;
       case IDLE:
@@ -211,7 +209,6 @@ public class Elevator implements Runnable {
         >= heightBetweenFloorsMeters) { // if it reached a new floor, we update the floor variable
       floor += dir;
       elevatorPath.updateFloor(floor);
-      System.out.println("Elevator " + elevatorID + " is in floor " + floor);
     }
   }
 
@@ -220,15 +217,16 @@ public class Elevator implements Runnable {
     floor = targetFloor;
     targetFloor = Integer.MAX_VALUE;
     direction = Direction.IDLE;
-    System.out.println("Elevator " + elevatorID + " reached destination floor " + floor);
+    System.out.println("\nElevator " + elevatorID + " reached destination floor " + floor);
     motor.openDoors();
+    elevatorPath.reachedStop();
   }
 
   private void elevatorSleep(int timeInMS) {
     try {
       Thread.sleep(timeInMS);
     } catch (InterruptedException e) {
-      System.out.println("Thread interrupted");
+      System.out.println("\nThread interrupted");
       Thread.currentThread().interrupt();
     }
   }
@@ -251,6 +249,9 @@ public class Elevator implements Runnable {
       elevatorPath.addRequest(
           elevatorRequest.sourceFloor, elevatorRequest.destinationFloor);
       elevatorPath.calculatePath(Instant.now().getEpochSecond());
+      System.out.println("\nNew request added!, the path is:");
+      System.out.println(elevatorPath.printAll());
+
     } catch (IllegalStateException e) {
       System.out.println(e);
     }
