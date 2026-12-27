@@ -246,8 +246,9 @@ public class Elevator implements Runnable {
       targetFloorQueue.push(elevatorRequest.sourceFloor);
       targetFloorQueue.push(elevatorRequest.destinationFloor);
       */
-      elevatorPath.createAndAddRequest(
+      elevatorPath.addRequest(
           elevatorRequest.sourceFloor, elevatorRequest.destinationFloor);
+      elevatorPath.calculatePath();
     } catch (IllegalStateException e) {
       System.out.println(e);
     }
