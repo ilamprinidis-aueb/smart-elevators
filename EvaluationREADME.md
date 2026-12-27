@@ -32,6 +32,16 @@ java -jar target/evaluation-system.jar --mode evaluate --scenario scenarios/up-p
 | `--poll <ms>` | Κάθε πόσο ρωτάμε τους ανελκυστήρες. Το `0` σημαίνει καθόλου (θέλει `--listen`) | 1000 |
 | `--listen <port>` | Δέχεται γεγονότα στο `POST /api/v1/evaluation/events` | ανενεργό |
 | `--lenient` | Τρέχει και σε CC χωρίς `/status`, `/config`, `/metrics`. Ό,τι λείπει γίνεται προειδοποίηση | ανενεργό |
+| `--repeat <N>` | Τρέχει το σενάριο N φορές και τυπώνει μέσο όρο, ± (τυπική απόκλιση), min και max κάθε μετρικής | 1 |
+| `--csv <αρχείο>` | Γράφει τα αποτελέσματα και σε CSV: μία γραμμή ανά εκτέλεση και από κάτω `mean`, `stddev`, `min`, `max`. Στον έλεγχο συμμόρφωσης, μία γραμμή ανά έλεγχο | |
+
+**Προσοχή στο `--repeat`:** οι ανελκυστήρες δεν γυρίζουν στο ισόγειο ανάμεσα στις εκτελέσεις, εκτός αν το `PUT /central/config` τους μηδενίζει (όπως στο σύστημα αναφοράς). Στο σύστημα της ομάδας η 2η και η 3η εκτέλεση ξεκινούν από όπου σταμάτησε η προηγούμενη, και το TS το λέει με προειδοποίηση στην οθόνη.
+
+```bash
+java -jar target/evaluation-system.jar --mode evaluate --scenario scenarios/up-peak-small.csv --repeat 3 --csv results/up-peak-small.csv --cc http://127.0.0.1:8090 --elevators A=http://127.0.0.1:8090,B=http://127.0.0.1:8090,C=http://127.0.0.1:8090,D=http://127.0.0.1:8090
+```
+
+Το CSV έχει δεκαδικά με τελεία και UTF-8 με BOM, ώστε το Excel να δείχνει σωστά τα ελληνικά. Οι στήλες `cc_*` είναι ό,τι λέει ο ίδιος ο CC στο `/metrics` και μένουν κενές αν δεν απάντησε.
 
 **Κωδικοί εξόδου:**
 
@@ -146,7 +156,7 @@ java -cp target/evaluation-system.jar evaluation.scenario.ScenarioGenerator scen
 ## Τι απομένει
 
 - Συμφωνία για τα γεγονότα και αποστολή τους από τον πραγματικό ανελκυστήρα
-- Αποθήκευση αποτελεσμάτων σε CSV και script μετρήσεων (ομάδα και baseline, 3 εκτελέσεις ανά σενάριο)
+- Script μετρήσεων (ομάδα και baseline, 3 εκτελέσεις ανά σενάριο με `--repeat 3 --csv`)
 - Δεύτερος γύρος μετρήσεων, μετά τον νέο αλγόριθμο του CC
 - CI
 - Αυστηρό σενάριο (χωρίς `--lenient`) μόλις ο CC αποκτήσει `/status`, `/config`, `/metrics`
@@ -165,6 +175,7 @@ java -cp target/evaluation-system.jar evaluation.scenario.ScenarioGenerator scen
 | 2/12 | Το demo περιμένει 8 s πριν ξαναξεκινήσει τους ανελκυστήρες | Το bug του DELETE στον CC | 34 |
 | 8/12 | Μεταφορά από το module `evaluation-system/` στο κοινό project: `src/…/evaluation`, 4ο jar στο κοινό `pom.xml`, Google Java Format | Απόφαση του αρχηγού: ένα `pom.xml` για όλους. Κανένα αρχείο άλλων δεν άλλαξε | 34 (58 συνολικά) |
 | 19/12 | JaCoCo στο κοινό `pom.xml` (μόνο αναφορά), tests για `Report` και λάθος ορίσματα | Η κάλυψη μετρά στον βαθμό. Του TS: 81,6% → 86,9% των γραμμών | 44 (68 συνολικά) |
+| 25/12 | `--repeat` και `--csv`: μέσος όρος, ±, min, max και αρχείο CSV. Κλάσεις `Summary`, `MetricColumn`, `CsvReport`. Προειδοποίηση όταν `--repeat` > 1 | Αναφορά αποτελεσμάτων σε CSV και μέσος όρος 3 εκτελέσεων | 57 (81 συνολικά) |
 | 19/12 | CheckStyle και SpotBugs στο `pom.xml` (μόνο αναφορές). `AtomicInteger` στον `ElevatorPoller`, άγκιστρα σε 13 `if` | Στατική ανάλυση. Ευρήματα TS: CheckStyle 100 → 87, SpotBugs 19 → 17 | 44 (68 συνολικά) |
 
 Τα hash πριν τις 8/12 αναφέρονται στο ιστορικό του `main` πριν το force push. Τα αρχικά commits του TS, με τα AI trailers, βρίσκονται στο `feature/evaluation-system`.

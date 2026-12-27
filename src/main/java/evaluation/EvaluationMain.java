@@ -65,6 +65,7 @@ public final class EvaluationMain {
         // Το ίδιο σενάριο τρέχει --repeat φορές· κάθε εκτέλεση μετριέται χωριστά και στο τέλος
         // βγαίνει μέσος όρος.
         List<RunMetrics> runs = new ArrayList<>();
+        Report.printRepeatWarning(config.repeat(), System.out);
         for (int i = 1; i <= config.repeat(); i++) {
           if (config.repeat() > 1) {
             System.out.println("== εκτέλεση " + i + "/" + config.repeat());
