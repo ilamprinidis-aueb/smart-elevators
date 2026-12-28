@@ -1,9 +1,10 @@
 package elevatorpackage;
 
-import datastructures.*;
+import datastructures.Path;
 import elevatorpackage.elevatorelements.*;
 
 import java.io.IOException;
+import java.time.Instant;
 
 public class Elevator implements Runnable {
 
@@ -33,23 +34,24 @@ public class Elevator implements Runnable {
 
   public final int CAPACITY;
   public static int oneSecond = 1000; // .sleep(1000) is equal to one second
-  static double heightBetweenFloorsMeters = 3; // meters
-  static int fps = 30; // how many times the elevator will change position in 1 second
+  public final static double e = 0.05;
+  final static double heightBetweenFloorsMeters = 3; // meters
+  final static int fps = 100; // how many times the elevator will change position in 1 second
 
   Cage cage; // not used
   Motor motor;
   Door door;
   String elevatorID;
+  int port;
   // private Queue<Integer> targetFloorQueue = new Queue<>();
   private Path elevatorPath;
   private SafetyController safety;
   volatile int floor; // last floor the elevator was
   volatile ElevatorPosition altitude; // meters
-  volatile int targetFloor; // -1 means there is no target floor
+  volatile int targetFloor; // MAX_VALUE means there are no target floors
   volatile Direction direction;
   volatile OperatingState operatingState;
   volatile boolean running;
-  volatile boolean stopped;
 
   private ElevatorServer server;
   private CentralClient client;
@@ -60,7 +62,6 @@ public class Elevator implements Runnable {
     direction = Direction.IDLE;
     operatingState = OperatingState.NORMAL;
     targetFloor = Integer.MAX_VALUE;
-    stopped = true;
   }
 
   public static void main(String[] args) {
@@ -74,11 +75,14 @@ public class Elevator implements Runnable {
               args[4],
               Integer.parseInt(args[5]),
             0,
-          10);
+          20);
+        myElevator.elevatorStart();
     } catch (ArrayIndexOutOfBoundsException e) {
       System.err.print(
           "Not enough arguments.Elevator(width : double, length : double, height : double, speed :"
               + " double, elevatorId : char, CAPACITY : int)");
+    } catch (NumberFormatException e) {
+      System.err.print(e);
     }
   }
 
@@ -86,27 +90,31 @@ public class Elevator implements Runnable {
       double width, double length, double height, double speed, String elevatorId, int CAPACITY, int minFloor, int maxFloor) {
       //προσεθεσα ορισματα αλλα καπως πρεπει να ξερει και ποσους οροφους εχει, μπορει και να πρεπει να μπει αλλου. Για Δημητρη
     this.elevatorID = elevatorId;
-    int port = 8081 + (int) elevatorId.charAt(0) - (int) ('A');
+    port = 8081 + (int) elevatorId.charAt(0) - (int) ('A');
     cage = new Cage(width, length, height);
     door = new Door();
     motor = new Motor(speed, altitude, door, oneSecond);
     this.CAPACITY = CAPACITY;
     elevatorPath = new Path(floor, CAPACITY);
     this.safety = new SafetyController(this, minFloor, maxFloor);
-    server = new ElevatorServer(this, port, elevatorID);
+  }
 
+  public void elevatorStart() {
+    server = new ElevatorServer(this, port, elevatorID);
     try {
       server.start();
     } catch (IOException e) {
-      System.out.println("Elevator Server interrupted, ID: " + elevatorID);
+      System.out.println("\nElevator Server interrupted, ID: " + elevatorID);
+      return;
     }
 
+    running = true;
     new Thread(this).start();
 
     client = new CentralClient();
     // Register στην εκκίνηση
     try {
-      client.registerElevator(elevatorId);
+      client.registerElevator(elevatorID);
     } catch (InterruptedException e) {
       Thread.currentThread().interrupt();
     }
@@ -114,8 +122,7 @@ public class Elevator implements Runnable {
 
   @Override
   public void run() {
-    running = true;
-    while (running) {
+    while (running && !Thread.currentThread().isInterrupted()) {
       checkState();
     }
   }
@@ -141,8 +148,16 @@ public class Elevator implements Runnable {
 }
 
   private void normalState() {
-    checkTargetFloor();
-    move();
+    boolean arrived;
+    synchronized (this) {
+      checkTargetFloor();
+      arrived = checkDirection();
+    }
+    if (arrived) {
+      openDoorsSafely();
+    } else {
+      move();
+    }
   }
 
   private void emergencyStop() {
@@ -167,28 +182,28 @@ private void overloaded() {
 }
 
   private void checkTargetFloor() {
-    // if currently there is no target floor but there are target floors in the queue
-    // then the target floor becomes the front of the queue and removes this floor from the queue
-    if (targetFloor == Integer.MAX_VALUE && !elevatorPath.empty()) {
+    if (!elevatorPath.isEmpty()) {
       targetFloor = elevatorPath.getFront();
-      elevatorPath.popStop();
-
-      if (targetFloor > floor) { // choose Direction
-        stopped = false;
-        direction = Direction.UP;
-      } else if (targetFloor < floor) {
-        stopped = false;
-        direction = Direction.DOWN;
-      } else { // the target floor is the current floor
-        direction = Direction.IDLE;
-        targetFloor = Integer.MAX_VALUE;
-        if (stopped) {
-          openDoorsSafely();
-        }
-      }
-    } else if (targetFloor == Integer.MAX_VALUE && elevatorPath.empty()) {
-      stopped = true;
+    } else {
+      targetFloor = Integer.MAX_VALUE;
     }
+  }
+
+  private boolean checkDirection(){
+    if (targetFloor != Integer.MAX_VALUE){
+      if(Math.abs(targetFloor * heightBetweenFloorsMeters - altitude.getPosition()) < e) {
+        direction = Direction.IDLE;
+        reachedDestination();
+        return true;
+      } else if (targetFloor * heightBetweenFloorsMeters > altitude.getPosition()) {
+        direction = Direction.UP;
+      } else {
+        direction = Direction.DOWN;
+      }
+    } else {
+      direction = Direction.IDLE;
+    }
+    return false;
   }
 
   private void move() {
@@ -196,23 +211,19 @@ private void overloaded() {
       case UP:
         if (altitude.getPosition() < targetFloor * heightBetweenFloorsMeters) {
           moveTowards(1);
-        } else { // the Elevator reached its destination
-          reachedDestination();
         }
         break;
       case DOWN:
         if (altitude.getPosition() > targetFloor * heightBetweenFloorsMeters) {
           moveTowards(-1);
-        } else { // the Elevator reached its destination
-          reachedDestination();
         }
         break;
       case IDLE:
-        elevatorSleep(oneSecond / 10);
-        // if the elevator is IDLE it sleeps for 1/10 of a second.
+        elevatorSleep((int) oneSecond / fps);
+        // if the elevator is IDLE it sleeps for 1/fps of a second.
         // This prevents the CPU from checking millions of times per second if a new target floor
         // was added
-        // Now it only checks 10 times per second
+        // Now it only checks fps times per second
         break;
     }
   }
@@ -222,6 +233,12 @@ private void overloaded() {
     return;
     }
     motor.moveElevator(dir, fps);
+    if(targetFloor != Integer.MAX_VALUE) {
+      double target = targetFloor * heightBetweenFloorsMeters;
+      if (dir * (altitude.getPosition() - target) >= 0) {
+        altitude.setPosition(target);
+      }
+    }
     updateFloor(dir);
     elevatorSleep((int) (oneSecond / fps));
   }
@@ -230,7 +247,8 @@ private void overloaded() {
     if (Math.abs(altitude.getPosition() - floor * heightBetweenFloorsMeters)
         >= heightBetweenFloorsMeters) { // if it reached a new floor, we update the floor variable
       floor += dir;
-      System.out.println("Elevator " + elevatorID + " is in floor " + floor);
+      elevatorPath.updateFloor(floor);
+      System.out.print("\rElevator " + elevatorID + " is in floor " + floor);
     }
   }
 
@@ -239,15 +257,15 @@ private void overloaded() {
     floor = targetFloor;
     targetFloor = Integer.MAX_VALUE;
     direction = Direction.IDLE;
-    System.out.println("Elevator " + elevatorID + " reached destination floor " + floor);
-    openDoorsSafely();
+    System.out.println("\nElevator " + elevatorID + " reached destination floor " + floor);
+    elevatorPath.reachedStop();
   }
 
   private void elevatorSleep(int timeInMS) {
     try {
       Thread.sleep(timeInMS);
     } catch (InterruptedException e) {
-      System.out.println("Thread interrupted");
+      System.out.println("\nThread interrupted");
       Thread.currentThread().interrupt();
     }
   }
@@ -263,19 +281,13 @@ private void overloaded() {
 
   public synchronized void addRequest(ElevatorRequest elevatorRequest) {
     if (!safety.canAcceptRequest(elevatorRequest)) {
-    return;
+      return;
     }
-    try {
-      /*
-      targetFloorQueue.push(elevatorRequest.sourceFloor);
-      targetFloorQueue.push(elevatorRequest.destinationFloor);
-      */
-      elevatorPath.addRequestFromElevator(
+    elevatorPath.addRequest(
           elevatorRequest.sourceFloor, elevatorRequest.destinationFloor);
-    } catch (IllegalStateException e) {
-      System.out.println(e);
-    }
-    return;
+    elevatorPath.calculatePath(Instant.now().getEpochSecond());
+    System.out.println("\nNew request added!, the path is:");
+    System.out.println(elevatorPath.printAll());
   }
   private void openDoorsSafely() {
     safety.assertSafeToOpenDoors();
@@ -283,14 +295,14 @@ private void overloaded() {
   }
 
   public synchronized long checkRequestCost(ElevatorRequest elevatorRequest) {
-    return elevatorPath.ImagineRequest(
+    return elevatorPath.imagineRequest(
         elevatorRequest.sourceFloor, elevatorRequest.destinationFloor);
   }
 
   synchronized void clearStops() {
     targetFloor = Integer.MAX_VALUE;
-    while (!elevatorPath.empty()) {
-      elevatorPath.popStop();
+    while (!elevatorPath.isEmpty()) {
+      elevatorPath.reachedStop();
     }
   }
 

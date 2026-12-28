@@ -196,7 +196,6 @@ public class SafetyController {
       elevator.altitude.setPosition(evacuationAlt);
       elevator.floor = EVACUATION_FLOOR;
       elevator.direction = Elevator.Direction.IDLE;
-      elevator.stopped = true;
 
       if (elevator.door.getDoorStatus() != Door.DoorStatus.OPEN) {
         assertSafeToOpenDoors();
@@ -222,7 +221,6 @@ public class SafetyController {
     // Άμεση μετάβαση στον όροφο εκκένωσης χωρίς στάσεις
     int dir = (currentAlt > evacuationAlt) ? -1 : 1;
     elevator.direction = (dir == 1) ? Elevator.Direction.UP : Elevator.Direction.DOWN;
-    elevator.stopped = false;
     elevator.moveTowards(dir);
   }
 
@@ -234,7 +232,6 @@ public class SafetyController {
   public void handleEmergencyStop() {
     elevator.motor.setMotorStatus(Motor.MotorStatus.OFF);
     elevator.direction = Elevator.Direction.IDLE;
-    elevator.stopped = true;
 
     if (!emergencyNotified) {
       emergencyNotified = true;
@@ -258,7 +255,6 @@ public class SafetyController {
   public void handleNoPower() {
     elevator.motor.setMotorStatus(Motor.MotorStatus.OFF);
     elevator.direction = Elevator.Direction.IDLE;
-    elevator.stopped = true;
 
     if (!noPowerNotified) {
       noPowerNotified = true;
