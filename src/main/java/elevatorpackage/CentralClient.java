@@ -7,6 +7,8 @@ import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 
+import datastructures.Pair;
+
 /*
 The Central Client does the Elevator -> Central Control communication
 for registering and unregistering an elevator.
@@ -20,7 +22,9 @@ public class CentralClient {
 
   private final ObjectMapper mapper = new ObjectMapper();
 
-  public void registerElevator(String elevatorId) throws InterruptedException {
+  public record RegisterResponse(int status, int minFloor, int maxFloor) {}
+
+  public Pair<Integer, Integer> registerElevator(String elevatorId) throws InterruptedException {
     HttpClient client = HttpClient.newHttpClient();
 
     try {
@@ -38,9 +42,16 @@ public class CentralClient {
       HttpResponse<String> response = client.send(request, HttpResponse.BodyHandlers.ofString());
       System.out.println(response.statusCode() + " " + response.body());
 
+      if (response.statusCode() == 201) {
+        RegisterResponse body = mapper.readValue(response.body(), RegisterResponse.class);
+        return new Pair<>(body.minFloor(), body.maxFloor());
+      }
+
     } catch (IOException e) {
       System.out.println(e.getMessage());
     }
+
+    return null;
   }
 
   public void unregisterElevator(String elevatorId) throws InterruptedException {

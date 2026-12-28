@@ -58,6 +58,7 @@ public class SafetyController {
       return false;
     }
 
+    elevator.motor.setMotorStatus(Motor.MotorStatus.ON);
     return true;
   }
 
@@ -219,6 +220,7 @@ public class SafetyController {
     }
 
     // Άμεση μετάβαση στον όροφο εκκένωσης χωρίς στάσεις
+    elevator.targetFloor = EVACUATION_FLOOR;
     int dir = (currentAlt > evacuationAlt) ? -1 : 1;
     elevator.direction = (dir == 1) ? Elevator.Direction.UP : Elevator.Direction.DOWN;
     elevator.moveTowards(dir);
@@ -273,12 +275,13 @@ public class SafetyController {
   /**
    * Επαναφορά του ανελκυστήρα σε κανονική λειτουργία (μετά από FIRE_ALARM / EMERGENCY_STOP / NO_POWER).
    */
-  public synchronized void reset() {
+  public void reset() {
     fireAlarmInitialized = false;
     fireAlarmLocked = false;
     emergencyNotified = false;
     noPowerNotified = false;
     lastError = null;
+    elevator.clearStops();
     elevator.motor.setMotorStatus(Motor.MotorStatus.ON);
     elevator.setOperatingState(Elevator.OperatingState.NORMAL);
     System.out.println("[SAFETY - " + elevator.elevatorID + "] Reset ολοκληρώθηκε. Κατάσταση: NORMAL.");

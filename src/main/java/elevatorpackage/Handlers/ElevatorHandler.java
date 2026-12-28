@@ -48,9 +48,11 @@ public class ElevatorHandler implements HttpHandler {
       // POST: Reads the JSON body and adds the target
       try (InputStream is = exchange.getRequestBody()) {
         ElevatorRequest request = mapper.readValue(is, ElevatorRequest.class);
-        elevator.addRequest(request);
-
-        statusCode = 200;
+        if (elevator.addRequest(request)) {
+          statusCode = 200;
+        } else {
+          statusCode = 400;
+        }
         responseBody = mapper.writeValueAsString(200);
       } catch (IOException e) {
         statusCode = 400;

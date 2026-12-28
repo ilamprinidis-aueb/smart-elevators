@@ -18,7 +18,7 @@ public class TestElevator {
   public void setup() {
     // Reset static index so IDs always start from 'A', and speed up time for faster tests
     Elevator.oneSecond = 50;
-    dElevator = new Elevator(StandardWidth, StandardLength, SandardHeight, StandardSpeed, "A", 2, 0, 20);
+    dElevator = new Elevator(StandardWidth, StandardLength, SandardHeight, StandardSpeed, "A", 2);
     dElevator.elevatorStart();
   }
 
@@ -40,9 +40,9 @@ public class TestElevator {
         dElevator.operatingState == Elevator.OperatingState.NORMAL);
 
     Elevator d2Elevator =
-        new Elevator(StandardWidth, StandardLength, SandardHeight, StandardSpeed, "B", 2, 0, 20);
+        new Elevator(StandardWidth, StandardLength, SandardHeight, StandardSpeed, "B", 2);
     Elevator d3Elevator =
-        new Elevator(StandardWidth, StandardLength, SandardHeight, StandardSpeed, "C", 2, 0, 20);
+        new Elevator(StandardWidth, StandardLength, SandardHeight, StandardSpeed, "C", 2);
     d2Elevator.elevatorStart();
     d3Elevator.elevatorStart();
 
