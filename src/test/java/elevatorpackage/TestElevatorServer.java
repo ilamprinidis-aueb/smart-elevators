@@ -27,6 +27,7 @@ public class TestElevatorServer {
     // Reset static values and start an elevator + server on separate ports
     Elevator.oneSecond = 50;
     elevator = new Elevator(1.7, 2.0, 2.4, 2.0, ELEVATOR_ID, 2);
+    elevator.elevatorStart();
 
     server = new ElevatorServer(elevator, TEST_SERVER_PORT, "A");
     server.start();

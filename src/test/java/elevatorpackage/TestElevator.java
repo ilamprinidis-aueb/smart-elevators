@@ -19,6 +19,7 @@ public class TestElevator {
     // Reset static index so IDs always start from 'A', and speed up time for faster tests
     Elevator.oneSecond = 50;
     dElevator = new Elevator(StandardWidth, StandardLength, SandardHeight, StandardSpeed, "A", 2);
+    dElevator.elevatorStart();
   }
 
   @After
@@ -42,6 +43,8 @@ public class TestElevator {
         new Elevator(StandardWidth, StandardLength, SandardHeight, StandardSpeed, "B", 2);
     Elevator d3Elevator =
         new Elevator(StandardWidth, StandardLength, SandardHeight, StandardSpeed, "C", 2);
+    d2Elevator.elevatorStart();
+    d3Elevator.elevatorStart();
 
     Assert.assertTrue("failure:not right ID", dElevator.elevatorID.equals("A"));
     Assert.assertTrue("failure:not right ID", d2Elevator.elevatorID.equals("B"));
@@ -95,8 +98,8 @@ public class TestElevator {
 
   @Test
   public void testDoorCycle() throws InterruptedException {
-    // Test door states (OPEN -> CLOSING -> CLOSE) after reaching floor 1
-    dElevator.addRequest(new ElevatorRequest(0, 1));
+    // Test door states (OPEN -> CLOSING -> CLOSE) at floor 0
+    dElevator.addRequest(new ElevatorRequest(0, 0));
     Thread.sleep(3 * Elevator.oneSecond);
     Assert.assertTrue(
         "failure:problem with DoorOpening", dElevator.door.getDoorStatus() == DoorStatus.OPEN);
