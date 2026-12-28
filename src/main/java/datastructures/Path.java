@@ -276,6 +276,11 @@ public class Path {
     return msg;
   }
 
+  public synchronized void clear() {
+    stops.clear();
+    requests.clear();
+  }
+
   public synchronized long imagineRequest(int sourceFloor, int destinationFloor) {
     long now = Instant.now().getEpochSecond();
 
