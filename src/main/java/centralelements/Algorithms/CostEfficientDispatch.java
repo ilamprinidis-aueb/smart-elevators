@@ -14,6 +14,9 @@ public class CostEfficientDispatch extends DispatchAlgorithm {
       } catch (InterruptedException e) {
         System.out.println(e);
       }
+      if(cost == Long.MAX_VALUE) {
+        continue;
+      }
       if (cost < minCost) {
         minCost = cost;
         bestElevatorID = id;

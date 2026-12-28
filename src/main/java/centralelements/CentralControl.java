@@ -7,7 +7,7 @@ import java.io.IOException;
 public class CentralControl {
   private static final CentralControl instance = new CentralControl();
 
-  private CentralServer centralServer = new CentralServer(8080);
+  private CentralServer centralServer = new CentralServer(8080, 0, 20);
   private ElevatorClient elevatorClient = new ElevatorClient();
   private DispatchAlgorithm dispatchAlgorithm = new CostEfficientDispatch();
 

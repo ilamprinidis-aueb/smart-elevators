@@ -11,12 +11,16 @@ public class CentralServer {
   private HttpServer server;
 
   private DispatchAlgorithm dispatchAlgorithm;
+  private final int minFloor;
+  private final int maxFloor;
 
   public void setDispatchAlgorithm(DispatchAlgorithm a) {
     dispatchAlgorithm = a;
   }
 
-  public CentralServer(int port) {
+  public CentralServer(int port, int minFloor, int maxFloor) {
+    this.minFloor = minFloor;
+    this.maxFloor = maxFloor;
     System.out.println("Central server deployed!");
     this.port = port;
     // The algorithm is mentioned by reference, so when it changes, commandHandler also updates
@@ -27,7 +31,7 @@ public class CentralServer {
     server = HttpServer.create(new InetSocketAddress(port), 0);
 
     server.createContext("/api/v1/central/requests", new DispatchHandler(dispatchAlgorithm));
-    server.createContext("/api/v1/central/elevators", new RegistrationHandler(dispatchAlgorithm));
+    server.createContext("/api/v1/central/elevators", new RegistrationHandler(dispatchAlgorithm, minFloor, maxFloor));
 
     server.setExecutor(null); // default Executor
     server.start();

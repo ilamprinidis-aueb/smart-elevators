@@ -1,7 +1,8 @@
 package centralelements;
 
-import java.util.LinkedList;
+import java.util.List;
 import java.util.NoSuchElementException;
+import java.util.concurrent.CopyOnWriteArrayList;
 
 /**
  * DispatchAlgorithm Abstract class implementing all the basic work a dispath algorithm should do.
@@ -10,7 +11,7 @@ import java.util.NoSuchElementException;
  */
 public abstract class DispatchAlgorithm {
   protected ElevatorClient elevatorClient;
-  protected final LinkedList<String> elevatorIds = new LinkedList<>();
+  protected final CopyOnWriteArrayList<String> elevatorIds = new CopyOnWriteArrayList<>();
 
   public void setElevatorClient(ElevatorClient ec) {
     elevatorClient = ec;
@@ -19,14 +20,12 @@ public abstract class DispatchAlgorithm {
   // the Interrupted Exception is thrown by a interrupted elevator server
   public String addRequest(int from, int to) throws InterruptedException {
     String assignee = decider(from, to);
-    if (elevatorClient != null) {
-      if (assignee == null) {
-        System.out.println("No elevator in the system");
-      } else {
-        elevatorClient.sendRequest(assignee, from, to);
-      }
-    } else { // Nullable for tests
+    if (assignee == null) {
+      System.out.println("No elevator available");
+    } else if (elevatorClient == null) { // for tests
       System.out.println("No elevator client assigned");
+    } else if (!elevatorClient.sendRequest(assignee, from, to)) {
+      return null;
     }
     return assignee;
   }
@@ -47,7 +46,7 @@ public abstract class DispatchAlgorithm {
     System.out.println("remove elevator " + elevatorId);
   }
 
-  public LinkedList<String> getRegisteredElevators() {
+  public List<String> getRegisteredElevators() {
     return elevatorIds;
   }
 }

@@ -15,9 +15,12 @@ import java.util.NoSuchElementException;
 public class RegistrationHandler implements HttpHandler {
   // The dispatchAlgorithm needs to be informed for registered elevators
   DispatchAlgorithm dispatchAlgorithm;
+  private final int minFloor, maxFloor;
 
-  public RegistrationHandler(DispatchAlgorithm dispatchAlgorithm) {
+  public RegistrationHandler(DispatchAlgorithm dispatchAlgorithm, int minFloor, int maxFloor) {
     this.dispatchAlgorithm = dispatchAlgorithm;
+    this.minFloor = minFloor;
+    this.maxFloor = maxFloor;
   }
 
   ObjectMapper mapper = new ObjectMapper(); // Reuse one instance across requests (thread-safe)
@@ -27,7 +30,7 @@ public class RegistrationHandler implements HttpHandler {
 
   public record RegisterRequest(String elevatorId) {}
 
-  private record RegisterResponse(int status) {}
+  private record RegisterResponse(int status, int minFloor, int maxFloor) {}
 
   @Override
   public void handle(HttpExchange exchange) throws IOException {
@@ -41,16 +44,16 @@ public class RegistrationHandler implements HttpHandler {
         RegisterRequest req = mapper.readValue(is, RegisterRequest.class);
         if (req.elevatorId() == null || req.elevatorId().isBlank()) {
           statusCode = 400;
-          responseBody = mapper.writeValueAsString(new RegisterResponse(statusCode));
+          responseBody = mapper.writeValueAsString(new RegisterResponse(statusCode, minFloor, maxFloor));
         } else {
           System.out.println("Registered elevator: " + req.elevatorId());
           dispatchAlgorithm.registerElevator(req.elevatorId);
           statusCode = 201;
-          responseBody = mapper.writeValueAsString(new RegisterResponse(statusCode));
+          responseBody = mapper.writeValueAsString(new RegisterResponse(statusCode, minFloor, maxFloor));
         }
       } catch (IOException e) {
         statusCode = 400;
-        responseBody = mapper.writeValueAsString(new RegisterResponse(statusCode));
+        responseBody = mapper.writeValueAsString(new RegisterResponse(statusCode, minFloor, maxFloor));
         System.err.println("Invalid register JSON payload: " + e.getMessage());
       }
     } else if ("DELETE".equalsIgnoreCase(method) && path.startsWith(removalPath + "/")) {
@@ -60,19 +63,19 @@ public class RegistrationHandler implements HttpHandler {
       try {
         dispatchAlgorithm.unregisterElevator(elevatorId);
         statusCode = 200;
-        responseBody = mapper.writeValueAsString(new RegisterResponse(statusCode));
+        responseBody = mapper.writeValueAsString(new RegisterResponse(statusCode, minFloor, maxFloor));
         System.out.println("Unregistered elevator: " + elevatorId);
       } catch (NoSuchElementException e) {
         statusCode = 404;
-        responseBody = mapper.writeValueAsString(new RegisterResponse(statusCode));
+        responseBody = mapper.writeValueAsString(new RegisterResponse(statusCode, minFloor, maxFloor));
       }
     } else if (path.equals(registrationPath)) {
       statusCode = 405;
-      responseBody = mapper.writeValueAsString(new RegisterResponse(statusCode));
+      responseBody = mapper.writeValueAsString(new RegisterResponse(statusCode, minFloor, maxFloor));
       System.err.print("Wrong verb.");
     } else {
       statusCode = 404;
-      responseBody = mapper.writeValueAsString(new RegisterResponse(statusCode));
+      responseBody = mapper.writeValueAsString(new RegisterResponse(statusCode, minFloor, maxFloor));
       System.err.print("Registration handler got handled a non-registration/removal request.");
     }
 

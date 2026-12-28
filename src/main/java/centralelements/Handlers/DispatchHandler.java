@@ -50,20 +50,20 @@ public class DispatchHandler implements HttpHandler {
       } catch (IOException e) {
         // Triggers if the client sends malformed JSON or missing/wrong-type fields
         statusCode = 400;
-        responseBody = mapper.writeValueAsString(new ElevatorResponse(statusCode, "none"));
+        responseBody = mapper.writeValueAsString(new ElevatorResponse(statusCode, null));
         System.err.println("Invalid JSON payload: " + e.getMessage());
       } catch (InterruptedException e) { // TODO
         statusCode = 503;
-        responseBody = mapper.writeValueAsString(new ElevatorResponse(statusCode, "none"));
+        responseBody = mapper.writeValueAsString(new ElevatorResponse(statusCode, null));
         System.err.println("Elevator server was interrupted, please try again.");
       }
     } else if (path.equals(requestPath)) {
       statusCode = 405;
-      responseBody = mapper.writeValueAsString(new ElevatorResponse(statusCode, "none"));
+      responseBody = mapper.writeValueAsString(new ElevatorResponse(statusCode, null));
       System.err.print("Wrong http verb.");
     } else {
       statusCode = 404;
-      responseBody = mapper.writeValueAsString(new ElevatorResponse(statusCode, "none"));
+      responseBody = mapper.writeValueAsString(new ElevatorResponse(statusCode, null));
       System.err.print("Dispatch handler got handled a non-dispatch request.");
     }
 
