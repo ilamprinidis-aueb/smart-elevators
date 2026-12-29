@@ -2,6 +2,7 @@ package elevatorpackage;
 
 import elevatorpackage.elevatorelements.Door;
 import elevatorpackage.elevatorelements.Motor;
+import elevatorpackage.elevatorelements.Door.DoorStatus;
 
 public class SafetyController {
 
@@ -36,9 +37,8 @@ public class SafetyController {
   */
   public boolean assertSafeToMove(int dir) {
     // 1. Έλεγχος κατάστασης λειτουργίας (επιτρέπεται κίνηση μόνο σε NORMAL και FIRE_ALARM πριν το κλείδωμα)
-    if (elevator.operatingState == Elevator.OperatingState.EMERGENCY_STOP
-        || elevator.operatingState == Elevator.OperatingState.NO_POWER
-        || elevator.operatingState == Elevator.OperatingState.OVERLOADED
+    if (elevator.operatingState != Elevator.OperatingState.NORMAL
+        && elevator.operatingState != Elevator.OperatingState.FIRE_ALARM
         || fireAlarmLocked) {
       cutMotorPower("Κίνηση μπλοκαρισμένη λόγω κατάστασης: " + elevator.operatingState);
       return false;
@@ -103,7 +103,7 @@ public class SafetyController {
     double maxAlt = maxFloor * Elevator.heightBetweenFloorsMeters;
 
     // Τερματικός διακόπτης κάτω
-    if (dir == -1 && (currentAlt - minAlt) < 0.0) {
+    if (dir == -1 && (currentAlt - minAlt) <= 0.0) {
       triggerLimitViolation(
           String.format(
               "Υπέρβαση κάτω ορίου φρεατίου! altitude=%.2fm < min=%.2fm (floor %d)",
@@ -112,7 +112,7 @@ public class SafetyController {
     }
 
     // Τερματικός διακόπτης πάνω
-    if (dir == 1 && (currentAlt - maxAlt) > 0.0) {
+    if (dir == 1 && (currentAlt - maxAlt) >= 0.0) {
       triggerLimitViolation(
           String.format(
               "Υπέρβαση άνω ορίου φρεατίου! altitude=%.2fm > max=%.2fm (floor %d)",
@@ -139,6 +139,9 @@ public class SafetyController {
    * Έλεγχος για κάθε νέο REST αίτημα πριν μπει στο Path.
    */
   public boolean canAcceptRequest(Elevator.ElevatorRequest request) {
+
+    if (request == null) return  false;
+
     if (fireAlarmLocked || elevator.operatingState != Elevator.OperatingState.NORMAL) {
       System.err.println(
           "[SAFETY - "
@@ -177,7 +180,7 @@ public class SafetyController {
       elevator.motor.setMotorStatus(Motor.MotorStatus.OFF);
       return;
     }
-
+    int evacuationFloor = Math.max(minFloor, Math.min(maxFloor, EVACUATION_FLOOR));
     // Πρώτο βήμα μόλις ενεργοποιηθεί το FIRE_ALARM: καθαρισμός όλων των κανονικών στάσεων
     if (!fireAlarmInitialized) {
       fireAlarmInitialized = true;
@@ -186,16 +189,16 @@ public class SafetyController {
           "[FIRE ALARM - "
               + elevator.elevatorID
               + "] Ενεργοποίηση εκκένωσης προς όροφο "
-              + EVACUATION_FLOOR);
+              + evacuationFloor);
     }
 
-    double evacuationAlt = EVACUATION_FLOOR * Elevator.heightBetweenFloorsMeters;
+    double evacuationAlt = evacuationFloor * Elevator.heightBetweenFloorsMeters;
     double currentAlt = elevator.altitude.getPosition();
 
     // Περίπτωση Α: Έφτασε (ή είναι ήδη) στον όροφο εκκένωσης
     if (Math.abs(currentAlt - evacuationAlt) <= ALIGNMENT_TOLERANCE_METERS) {
       elevator.altitude.setPosition(evacuationAlt);
-      elevator.floor = EVACUATION_FLOOR;
+      elevator.floor = evacuationFloor;
       elevator.direction = Elevator.Direction.IDLE;
 
       if (elevator.door.getDoorStatus() != Door.DoorStatus.OPEN) {
@@ -209,7 +212,7 @@ public class SafetyController {
           "[FIRE ALARM - "
               + elevator.elevatorID
               + "] Εκκένωση ολοκληρώθηκε στον όροφο "
-              + EVACUATION_FLOOR
+              + evacuationFloor
               + ". Πόρτες OPEN, κινητήρας OFF. Αναμονή για reset.");
       return;
     }
@@ -220,7 +223,7 @@ public class SafetyController {
     }
 
     // Άμεση μετάβαση στον όροφο εκκένωσης χωρίς στάσεις
-    elevator.targetFloor = EVACUATION_FLOOR;
+    elevator.targetFloor = evacuationFloor;
     int dir = (currentAlt > evacuationAlt) ? -1 : 1;
     elevator.direction = (dir == 1) ? Elevator.Direction.UP : Elevator.Direction.DOWN;
     elevator.moveTowards(dir);
@@ -284,6 +287,7 @@ public class SafetyController {
     elevator.clearStops();
     elevator.motor.setMotorStatus(Motor.MotorStatus.ON);
     elevator.setOperatingState(Elevator.OperatingState.NORMAL);
+    elevator.door.setDoorStatus(DoorStatus.CLOSE);
     System.out.println("[SAFETY - " + elevator.elevatorID + "] Reset ολοκληρώθηκε. Κατάσταση: NORMAL.");
   }
 
