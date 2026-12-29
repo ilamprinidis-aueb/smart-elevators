@@ -84,6 +84,17 @@ java -jar target/evaluation-system.jar --mode evaluate --scenario scenarios/up-p
 - στο τερματικό 1 πρόσθεσε `--ts http://127.0.0.1:9000`
 - στο τερματικό 2 πρόσθεσε `--listen 9000 --poll 0`
 
+## Μετρήσεις (3 εκτελέσεις ανά σενάριο)
+
+```bash
+mvn -q package && ./run-measurements.sh       # 4 σενάρια × 3
+./run-measurements.sh 1 up-peak               # 1 εκτέλεση, ένα σενάριο
+```
+
+Τρέχει παράλληλα το σύστημα της ομάδας και το baseline, με ίδιους επιβάτες. Πριν από κάθε εκτέλεση τα ξεκινά όλα από την αρχή, γι' αυτό δεν χρησιμοποιεί το `--repeat`. Αποτελέσματα στο `results/<ημερομηνία-ώρα>/`: `team.csv`, `baseline.csv`, `summary.csv` (μέσοι όροι), `info.txt` (commit και ρυθμίσεις), `logs/`.
+
+**Ακρίβεια:** polling κάθε 500 ms, άρα σφάλμα έως περίπου 0,5 s. Όροφος: 1,81 s στην ομάδα (μετρημένο 29/12), 1,8 s στο baseline. Στάση: 8 s στην ομάδα, 7,2 s στο baseline, άρα μικρό πλεονέκτημα του baseline.
+
 ## Γεγονότα από τους ανελκυστήρες: πρόταση για το spec
 
 Δεν έχει ακόμα συμφωνηθεί με την ομάδα.
@@ -156,7 +167,6 @@ java -cp target/evaluation-system.jar evaluation.scenario.ScenarioGenerator scen
 ## Τι απομένει
 
 - Συμφωνία για τα γεγονότα και αποστολή τους από τον πραγματικό ανελκυστήρα
-- Script μετρήσεων (ομάδα και baseline, 3 εκτελέσεις ανά σενάριο με `--repeat 3 --csv`)
 - Δεύτερος γύρος μετρήσεων, μετά τον νέο αλγόριθμο του CC
 - CI
 - Αυστηρό σενάριο (χωρίς `--lenient`) μόλις ο CC αποκτήσει `/status`, `/config`, `/metrics`
@@ -175,7 +185,9 @@ java -cp target/evaluation-system.jar evaluation.scenario.ScenarioGenerator scen
 | 2/12 | Το demo περιμένει 8 s πριν ξαναξεκινήσει τους ανελκυστήρες | Το bug του DELETE στον CC | 34 |
 | 8/12 | Μεταφορά από το module `evaluation-system/` στο κοινό project: `src/…/evaluation`, 4ο jar στο κοινό `pom.xml`, Google Java Format | Απόφαση του αρχηγού: ένα `pom.xml` για όλους. Κανένα αρχείο άλλων δεν άλλαξε | 34 (58 συνολικά) |
 | 19/12 | JaCoCo στο κοινό `pom.xml` (μόνο αναφορά), tests για `Report` και λάθος ορίσματα | Η κάλυψη μετρά στον βαθμό. Του TS: 81,6% → 86,9% των γραμμών | 44 (68 συνολικά) |
-| 25/12 | `--repeat` και `--csv`: μέσος όρος, ±, min, max και αρχείο CSV. Κλάσεις `Summary`, `MetricColumn`, `CsvReport`. Προειδοποίηση όταν `--repeat` > 1 | Αναφορά αποτελεσμάτων σε CSV και μέσος όρος 3 εκτελέσεων | 57 (81 συνολικά) |
 | 19/12 | CheckStyle και SpotBugs στο `pom.xml` (μόνο αναφορές). `AtomicInteger` στον `ElevatorPoller`, άγκιστρα σε 13 `if` | Στατική ανάλυση. Ευρήματα TS: CheckStyle 100 → 87, SpotBugs 19 → 17 | 44 (68 συνολικά) |
+| 25/12 | `--repeat` και `--csv`: μέσος όρος, ±, min, max και αρχείο CSV. Κλάσεις `Summary`, `MetricColumn`, `CsvReport`. Προειδοποίηση όταν `--repeat` > 1 | Αναφορά αποτελεσμάτων σε CSV και μέσος όρος 3 εκτελέσεων | 57 (81 συνολικά) |
+| 29/12 | Χωρητικότητα στο `run-team-demo.sh` | Ο νέος ανελκυστήρας δεν ξεκινά χωρίς 6ο όρισμα | 57 (81 συνολικά) |
+| 29/12 | `run-measurements.sh`: ομάδα και baseline παράλληλα, 3 εκτελέσεις ανά σενάριο, μέσοι όροι | Συγκρίσιμα νούμερα για την τεχνική αναφορά | 57 (81 συνολικά) |
 
 Τα hash πριν τις 8/12 αναφέρονται στο ιστορικό του `main` πριν το force push. Τα αρχικά commits του TS, με τα AI trailers, βρίσκονται στο `feature/evaluation-system`.
