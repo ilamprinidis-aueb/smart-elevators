@@ -6,6 +6,11 @@ import org.junit.Assert;
 import org.junit.Before;
 import org.junit.Test;
 
+import elevatorpackage.Elevator.Direction;
+import elevatorpackage.Elevator.OperatingState;
+import elevatorpackage.elevatorelements.Door.DoorStatus;
+import elevatorpackage.elevatorelements.Motor.MotorStatus;
+
 public class TestSafetyController {
   private static final double STANDARD_WIDTH = 1.7;
   private static final double STANDARD_LENGTH = 2.0;
@@ -360,24 +365,24 @@ public class TestSafetyController {
   public void testCanAcceptRequestValidAndOutOfBounds() {
     Assert.assertTrue(
         "failure - valid request within bounds should be accepted",
-        safety.canAcceptRequest(new ElevatorRequest(0, 10)));
+        safety.canAcceptRequest(new Elevator.ElevatorRequest(0, 10)));
     Assert.assertFalse(
         "failure - request with source below minFloor should be rejected",
-        safety.canAcceptRequest(new ElevatorRequest(-1, 5)));
+        safety.canAcceptRequest(new Elevator.ElevatorRequest(-1, 5)));
     Assert.assertFalse(
         "failure - request with source above maxFloor should be rejected",
-        safety.canAcceptRequest(new ElevatorRequest(11, 5)));
+        safety.canAcceptRequest(new Elevator.ElevatorRequest(11, 5)));
     Assert.assertFalse(
         "failure - request with destination below minFloor should be rejected",
-        safety.canAcceptRequest(new ElevatorRequest(2, -1)));
+        safety.canAcceptRequest(new Elevator.ElevatorRequest(2, -1)));
     Assert.assertFalse(
         "failure - request with destination above maxFloor should be rejected",
-        safety.canAcceptRequest(new ElevatorRequest(2, 12)));
+        safety.canAcceptRequest(new Elevator.ElevatorRequest(2, 12)));
   }
 
   @Test
   public void testCanAcceptRequestRejectedWhenNotNormal() {
-    ElevatorRequest validReq = new ElevatorRequest(1, 4);
+    Elevator.ElevatorRequest validReq = new Elevator.ElevatorRequest(1, 4);
     OperatingState[] nonNormalStates = {
       OperatingState.EMERGENCY_STOP,
       OperatingState.FIRE_ALARM,
@@ -434,7 +439,7 @@ public class TestSafetyController {
   @Test
   public void testHandleFireAlarmEvacuatesFromUpperFloor() {
     // Start at floor 2 with doors open and an active normal request
-    elevator.addRequest(new ElevatorRequest(5, 8));
+    elevator.addRequest(new Elevator.ElevatorRequest(5, 8));
     elevator.floor = 2;
     elevator.altitude.setPosition(2 * Elevator.heightBetweenFloorsMeters);
     elevator.door.setDoorStatus(DoorStatus.OPEN);
@@ -442,8 +447,14 @@ public class TestSafetyController {
 
     // First tick must close the open doors and start moving down
     safety.handleFireAlarm();
+    try {
+        Thread.sleep(2005);
+    } catch (InterruptedException e) {
+        System.out.println(e);
+    }
     Assert.assertEquals("failure - doors must close before evacuation movement",
         DoorStatus.CLOSE, elevator.door.getDoorStatus());
+    safety.handleFireAlarm();
     Assert.assertEquals("failure - elevator should head DOWN to floor 0",
         Direction.DOWN, elevator.direction);
     Assert.assertFalse("failure - fire alarm should not be locked mid-evacuation",

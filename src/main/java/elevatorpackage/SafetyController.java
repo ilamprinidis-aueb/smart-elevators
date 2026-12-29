@@ -10,8 +10,9 @@ public class SafetyController {
   private static final int EVACUATION_FLOOR = 0;
 
   private final Elevator elevator;
-  private final int minFloor;
-  private final int maxFloor;
+  final int minFloor;
+  final int maxFloor;
+  int peopleInside;
 
   private volatile boolean fireAlarmInitialized = false;
   private volatile boolean fireAlarmLocked = false;
@@ -183,13 +184,14 @@ public class SafetyController {
     int evacuationFloor = Math.max(minFloor, Math.min(maxFloor, EVACUATION_FLOOR));
     // Πρώτο βήμα μόλις ενεργοποιηθεί το FIRE_ALARM: καθαρισμός όλων των κανονικών στάσεων
     if (!fireAlarmInitialized) {
+      peopleInside = elevator.peopleInside;
       fireAlarmInitialized = true;
       elevator.clearStops();
       System.err.println(
           "[FIRE ALARM - "
               + elevator.elevatorID
               + "] Ενεργοποίηση εκκένωσης προς όροφο "
-              + evacuationFloor);
+              + evacuationFloor + " με " + peopleInside + " ανθρώπους μέσα");
     }
 
     double evacuationAlt = evacuationFloor * Elevator.heightBetweenFloorsMeters;
@@ -203,7 +205,7 @@ public class SafetyController {
 
       if (elevator.door.getDoorStatus() != Door.DoorStatus.OPEN) {
         assertSafeToOpenDoors();
-        elevator.door.setDoorStatus(Door.DoorStatus.OPEN);
+        elevator.motor.openDoor();
       }
 
       elevator.motor.setMotorStatus(Motor.MotorStatus.OFF);
@@ -219,13 +221,13 @@ public class SafetyController {
 
     // Περίπτωση Β: Δεν είναι στον όροφο εκκένωσης -> κλείνει πόρτες αν είναι ανοιχτές
     if (elevator.door.getDoorStatus() != Door.DoorStatus.CLOSE) {
-      elevator.door.setDoorStatus(Door.DoorStatus.CLOSE);
+      elevator.motor.closeDoor();
+      return;
     }
 
     // Άμεση μετάβαση στον όροφο εκκένωσης χωρίς στάσεις
-    elevator.targetFloor = evacuationFloor;
     int dir = (currentAlt > evacuationAlt) ? -1 : 1;
-    elevator.direction = (dir == 1) ? Elevator.Direction.UP : Elevator.Direction.DOWN;
+    elevator.setEvacuationTarget(EVACUATION_FLOOR, dir == 1 ? Elevator.Direction.UP : Elevator.Direction.DOWN);
     elevator.moveTowards(dir);
   }
 
@@ -279,15 +281,20 @@ public class SafetyController {
    * Επαναφορά του ανελκυστήρα σε κανονική λειτουργία (μετά από FIRE_ALARM / EMERGENCY_STOP / NO_POWER).
    */
   public void reset() {
+    elevator.setOperatingState(Elevator.OperatingState.NORMAL);
     fireAlarmInitialized = false;
+    if (elevator.door.getDoorStatus() == Door.DoorStatus.OPEN) {
+      elevator.motor.closeDoor();
+    }
+    if(fireAlarmLocked) {
+      elevator.clearStops();
+    }
+    peopleInside = 0;
     fireAlarmLocked = false;
     emergencyNotified = false;
     noPowerNotified = false;
     lastError = null;
-    elevator.clearStops();
     elevator.motor.setMotorStatus(Motor.MotorStatus.ON);
-    elevator.setOperatingState(Elevator.OperatingState.NORMAL);
-    elevator.door.setDoorStatus(DoorStatus.CLOSE);
     System.out.println("[SAFETY - " + elevator.elevatorID + "] Reset ολοκληρώθηκε. Κατάσταση: NORMAL.");
   }
 

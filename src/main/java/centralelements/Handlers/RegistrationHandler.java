@@ -56,9 +56,9 @@ public class RegistrationHandler implements HttpHandler {
         responseBody = mapper.writeValueAsString(new RegisterResponse(statusCode, minFloor, maxFloor));
         System.err.println("Invalid register JSON payload: " + e.getMessage());
       }
-    } else if ("DELETE".equalsIgnoreCase(method) && path.startsWith(removalPath + "/")) {
+    } else if ("DELETE".equalsIgnoreCase(method) && path.startsWith(removalPath)) {
       // get everything after the /
-      String elevatorId = path.substring((removalPath + "/").length());
+      String elevatorId = path.substring((removalPath).length());
       // WARNING
       try {
         dispatchAlgorithm.unregisterElevator(elevatorId);
