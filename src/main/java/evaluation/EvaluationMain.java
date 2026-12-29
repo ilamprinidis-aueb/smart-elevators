@@ -17,6 +17,7 @@ import evaluation.scenario.Scenario;
 import evaluation.scenario.ScenarioReader;
 import java.io.IOException;
 import java.io.PrintStream;
+import java.nio.file.NoSuchFileException;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
@@ -39,8 +40,7 @@ public final class EvaluationMain {
    * @return κωδικός εξόδου: 0 όλα καλά, 1 απέτυχε έλεγχος, 2 λάθος ορίσματα, 3 το σενάριο δεν
    *     ξεκινά
    */
-  static int run(String[] args, PrintStream out, PrintStream err)
-      throws IOException, InterruptedException {
+  static int run(String[] args, PrintStream out, PrintStream err) throws InterruptedException {
     RunConfig config;
     try {
       config = RunConfig.parse(args);
@@ -67,7 +67,16 @@ public final class EvaluationMain {
         return results.stream().allMatch(CheckResult::passed) ? 0 : 1;
       }
       case EVALUATE -> {
-        Scenario scenario = ScenarioReader.read(config.scenarioFile());
+        Scenario scenario;
+        try {
+          scenario = ScenarioReader.read(config.scenarioFile());
+        } catch (NoSuchFileException e) {
+          err.println("Δεν υπάρχει το αρχείο σεναρίου: " + config.scenarioFile());
+          return 3;
+        } catch (IOException | IllegalArgumentException e) {
+          err.println("Λάθος στο σενάριο " + config.scenarioFile() + ": " + e.getMessage());
+          return 3;
+        }
         ScenarioRunner runner =
             new ScenarioRunner(
                 central, elevators, config.pollIntervalMs(), config.timeout(), config.lenient());

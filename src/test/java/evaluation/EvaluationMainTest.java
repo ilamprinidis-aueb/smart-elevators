@@ -55,6 +55,12 @@ public class EvaluationMainTest {
     return run(Stream.of(base, extra).flatMap(Stream::of).toArray(String[]::new));
   }
 
+  /** Δεν χρειάζεται CC: το πρόγραμμα πρέπει να σταματήσει πριν του μιλήσει. */
+  private int runScenarioFile(Path scenario) throws Exception {
+    return run(
+        "--mode", "evaluate", "--scenario", scenario.toString(), "--cc", "http://127.0.0.1:1");
+  }
+
   private String out() {
     return out.toString(StandardCharsets.UTF_8);
   }
@@ -139,6 +145,26 @@ public class EvaluationMainTest {
   }
 
   @Test
+  public void missingScenarioFileReturns3WithClearMessage() throws Exception {
+    Path missing = folder.getRoot().toPath().resolve("missing.csv");
+
+    assertEquals(3, runScenarioFile(missing));
+
+    assertTrue(err(), err().contains("Δεν υπάρχει το αρχείο σεναρίου: " + missing));
+  }
+
+  @Test
+  public void brokenScenarioFileReturns3AndNamesTheLine() throws Exception {
+    Path broken = folder.newFile("broken.csv").toPath();
+    Files.write(broken, List.of("# elevators: 1", "# floors: 10", "0, 0"));
+
+    assertEquals(3, runScenarioFile(broken));
+
+    assertTrue(err(), err().contains(broken.toString()));
+    assertTrue(err(), err().contains("Γραμμή 3"));
+  }
+
+  @Test
   public void lenientTurnsMissingEndpointsIntoWarnings() throws Exception {
     try (FakeElevator a = new FakeElevator("A");
         FakeCentral cc = new FakeCentral(a, "A", false, true)) {
@@ -160,7 +186,7 @@ public class EvaluationMainTest {
   }
 
   @Test
-  public void anUnwritableCsvIsReportedButTheResultsAreStillPrinted() throws Exception {
+  public void unwritableCsvIsReportedButTheResultsAreStillPrinted() throws Exception {
     Path plainFile = folder.newFile("plain-file").toPath();
     try (FakeElevator a = new FakeElevator("A");
         FakeCentral cc = new FakeCentral(a, "A", false)) {
