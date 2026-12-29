@@ -16,6 +16,7 @@ import evaluation.run.ScenarioRunner;
 import evaluation.scenario.Scenario;
 import evaluation.scenario.ScenarioReader;
 import java.io.IOException;
+import java.io.PrintStream;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
@@ -29,14 +30,24 @@ public final class EvaluationMain {
   private EvaluationMain() {}
 
   public static void main(String[] args) throws Exception {
+    System.exit(run(args, System.out, System.err));
+  }
+
+  /**
+   * Όλη η λογική της main, χωρίς System.exit, ώστε να ελέγχεται με unit tests.
+   *
+   * @return κωδικός εξόδου: 0 όλα καλά, 1 απέτυχε έλεγχος, 2 λάθος ορίσματα, 3 το σενάριο δεν
+   *     ξεκινά
+   */
+  static int run(String[] args, PrintStream out, PrintStream err)
+      throws IOException, InterruptedException {
     RunConfig config;
     try {
       config = RunConfig.parse(args);
     } catch (IllegalArgumentException e) {
-      System.err.println(e.getMessage());
-      System.err.println(RunConfig.USAGE);
-      System.exit(2);
-      return;
+      err.println(e.getMessage());
+      err.println(RunConfig.USAGE);
+      return 2;
     }
 
     HttpJson http = new HttpJson();
@@ -48,11 +59,12 @@ public final class EvaluationMain {
         List<Check> checks = new ArrayList<>(CentralChecks.all(central));
         checks.addAll(ElevatorChecks.all(elevators));
         List<CheckResult> results = new ConformanceSuite(checks).runAll();
-        Report.printChecks(results, System.out);
+        Report.printChecks(results, out);
         if (config.csvFile() != null) {
-          writeCsv(config.csvFile(), () -> CsvReport.writeChecks(results, config.csvFile()));
+          writeCsv(
+              config.csvFile(), () -> CsvReport.writeChecks(results, config.csvFile()), out, err);
         }
-        System.exit(results.stream().allMatch(CheckResult::passed) ? 0 : 1);
+        return results.stream().allMatch(CheckResult::passed) ? 0 : 1;
       }
       case EVALUATE -> {
         Scenario scenario = ScenarioReader.read(config.scenarioFile());
@@ -65,39 +77,39 @@ public final class EvaluationMain {
         // Το ίδιο σενάριο τρέχει --repeat φορές· κάθε εκτέλεση μετριέται χωριστά και στο τέλος
         // βγαίνει μέσος όρος.
         List<RunMetrics> runs = new ArrayList<>();
-        Report.printRepeatWarning(config.repeat(), System.out);
+        Report.printRepeatWarning(config.repeat(), out);
         for (int i = 1; i <= config.repeat(); i++) {
           if (config.repeat() > 1) {
-            System.out.println("== εκτέλεση " + i + "/" + config.repeat());
+            out.println("== εκτέλεση " + i + "/" + config.repeat());
           }
           RunMetrics metrics;
           try {
             metrics = runner.run(scenario);
           } catch (IllegalStateException e) {
             // Αναμενόμενο πρόβλημα του συστήματος που δοκιμάζουμε: καθαρό μήνυμα, όχι stack trace.
-            System.err.println("Το σενάριο δεν μπορεί να ξεκινήσει: " + e.getMessage());
-            saveRuns(config.csvFile(), runs); // κρατάμε όσες εκτελέσεις πρόλαβαν να τελειώσουν
-            System.exit(3);
-            return;
+            err.println("Το σενάριο δεν μπορεί να ξεκινήσει: " + e.getMessage());
+            saveRuns(config.csvFile(), runs, out, err); // κρατάμε όσες εκτελέσεις τελείωσαν
+            return 3;
           }
           runs.add(metrics);
-          Report.printMetrics(metrics, System.out);
+          Report.printMetrics(metrics, out);
           if (runner.listening()) {
-            Report.printEvents(runner.eventsReceived(), runner.eventsRejected(), System.out);
+            Report.printEvents(runner.eventsReceived(), runner.eventsRejected(), out);
           }
-          Report.printWarnings(runner.warnings(), System.out);
+          Report.printWarnings(runner.warnings(), out);
         }
         if (runs.size() > 1) {
-          Report.printSummary(runs, System.out);
+          Report.printSummary(runs, out);
         }
-        saveRuns(config.csvFile(), runs);
+        saveRuns(config.csvFile(), runs, out, err);
       }
     }
+    return 0;
   }
 
-  private static void saveRuns(Path file, List<RunMetrics> runs) {
+  private static void saveRuns(Path file, List<RunMetrics> runs, PrintStream out, PrintStream err) {
     if (file != null && !runs.isEmpty()) {
-      writeCsv(file, () -> CsvReport.writeMetrics(runs, file));
+      writeCsv(file, () -> CsvReport.writeMetrics(runs, file), out, err);
     }
   }
 
@@ -105,12 +117,12 @@ public final class EvaluationMain {
    * Γράφει το CSV· αν αποτύχει (π.χ. δεν υπάρχει δικαίωμα εγγραφής) το λέει, αλλά τα αποτελέσματα
    * έχουν ήδη τυπωθεί.
    */
-  private static void writeCsv(Path file, CsvWriter writer) {
+  private static void writeCsv(Path file, CsvWriter writer, PrintStream out, PrintStream err) {
     try {
       writer.write();
-      System.out.println("Τα αποτελέσματα γράφτηκαν στο " + file);
+      out.println("Τα αποτελέσματα γράφτηκαν στο " + file);
     } catch (IOException e) {
-      System.err.println("Δεν μπόρεσα να γράψω το " + file + ": " + e.getMessage());
+      err.println("Δεν μπόρεσα να γράψω το " + file + ": " + e.getMessage());
     }
   }
 

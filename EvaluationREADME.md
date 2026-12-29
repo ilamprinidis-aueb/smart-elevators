@@ -192,5 +192,6 @@ java -cp target/evaluation-system.jar evaluation.scenario.ScenarioGenerator scen
 | 29/12 | Χωρητικότητα στο `run-team-demo.sh` | Ο νέος ανελκυστήρας δεν ξεκινά χωρίς 6ο όρισμα | 57 (81 συνολικά) |
 | 29/12 | `run-measurements.sh`: ομάδα και baseline παράλληλα, 3 εκτελέσεις ανά σενάριο, μέσοι όροι | Συγκρίσιμα νούμερα για την τεχνική αναφορά | 57 (81 συνολικά) |
 | 29/12 | Baseline στα 1500 ms ανά όροφο στο `run-measurements.sh` (ήταν 1800), νέα ευρήματα στο README | Ο ανελκυστήρας κινείται πλέον με πραγματικό χρόνο και κάνει 1,50 s ανά όροφο, από 1,81 s | 57 (133 συνολικά) |
+| 29/12 | `EvaluationMainTest`: κωδικοί εξόδου, `--csv`, `--repeat`, `--listen`, `--lenient`. Η λογική της `main` πήγε στη `run`, που επιστρέφει τον κωδικό | Το `System.exit` έκλεινε και τα tests. Κάλυψη TS: 84,5% → 91,5% των γραμμών | 66 (142 συνολικά) |
 
 Τα hash πριν τις 8/12 αναφέρονται στο ιστορικό του `main` πριν το force push. Τα αρχικά commits του TS, με τα AI trailers, βρίσκονται στο `feature/evaluation-system`.
