@@ -16,6 +16,7 @@ set -u
 TEAM_JARS="${1:-target}"
 TS_JAR="target/evaluation-system.jar"
 LOGS="target/demo-logs"
+CAPACITY=8   # άτομα ανά ανελκυστήρα (6ο όρισμα). Οι παλιότερες εκδόσεις του elevator.jar το αγνοούν.
 
 for jar in "$TEAM_JARS/central-control.jar" "$TEAM_JARS/elevator.jar" "$TS_JAR"; do
     if [ ! -f "$jar" ]; then
@@ -48,9 +49,9 @@ PIDS+=($!)
 sleep 2   # ο CC πρέπει να ακούει πριν ξεκινήσουν οι ανελκυστήρες, γιατί αυτοί δηλώνονται σε αυτόν
 
 echo "== Ξεκινούν οι ανελκυστήρες A (8081) και B (8082)"
-java -jar "$TEAM_JARS/elevator.jar" 3 3 3 2 A >"$LOGS/elevator-a.log" 2>&1 &
+java -jar "$TEAM_JARS/elevator.jar" 3 3 3 2 A "$CAPACITY" >"$LOGS/elevator-a.log" 2>&1 &
 PIDS+=($!)
-java -jar "$TEAM_JARS/elevator.jar" 3 3 3 2 B >"$LOGS/elevator-b.log" 2>&1 &
+java -jar "$TEAM_JARS/elevator.jar" 3 3 3 2 B "$CAPACITY" >"$LOGS/elevator-b.log" 2>&1 &
 PIDS+=($!)
 sleep 3
 
@@ -74,9 +75,9 @@ for id in A B; do
     curl -s -o /dev/null -X DELETE "http://localhost:8080/api/v1/central/elevators/$id"
 done
 sleep 8
-java -jar "$TEAM_JARS/elevator.jar" 3 3 3 2 A >>"$LOGS/elevator-a.log" 2>&1 &
+java -jar "$TEAM_JARS/elevator.jar" 3 3 3 2 A "$CAPACITY" >>"$LOGS/elevator-a.log" 2>&1 &
 PIDS+=($!)
-java -jar "$TEAM_JARS/elevator.jar" 3 3 3 2 B >>"$LOGS/elevator-b.log" 2>&1 &
+java -jar "$TEAM_JARS/elevator.jar" 3 3 3 2 B "$CAPACITY" >>"$LOGS/elevator-b.log" 2>&1 &
 PIDS+=($!)
 sleep 3
 
