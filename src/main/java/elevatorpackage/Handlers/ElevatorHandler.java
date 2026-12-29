@@ -13,63 +13,55 @@ import java.nio.charset.StandardCharsets;
 
 public class ElevatorHandler implements HttpHandler {
 
-  private String elevatorId;
-  private Elevator elevator;
-  String basePath;
-  String statusPath;
-  String stopsPath;
-  String checkRequestCostPath;
+  private final String elevatorId;
+  private final Elevator elevator;
+  private final String basePath;
+  private final String statusPath;
+  private final String stopsPath;
+  private final String checkRequestCostPath;
 
-  ObjectMapper mapper = new ObjectMapper();
+  private final ObjectMapper mapper = new ObjectMapper();
 
   public ElevatorHandler(String elevatorId, Elevator elevator) {
+    if (elevatorId == null || elevatorId.isBlank() || elevator == null) {
+      throw new IllegalArgumentException("elevatorId and elevator must not be null or blank.");
+    }
     this.elevatorId = elevatorId;
     this.elevator = elevator;
-    basePath = "/api/v1/elevators/" + this.elevatorId;
-    statusPath = basePath + "/status";
-    stopsPath = basePath + "/stops";
-    checkRequestCostPath = basePath + "/checkrequestcost";
+    this.basePath = "/api/v1/elevators/" + this.elevatorId;
+    this.statusPath = basePath + "/status";
+    this.stopsPath = basePath + "/stops";
+    this.checkRequestCostPath = basePath + "/checkrequestcost";
   }
 
   @Override
   public void handle(HttpExchange exchange) throws IOException {
     String path = exchange.getRequestURI().getPath();
     String method = exchange.getRequestMethod();
-    String responseBody = "";
-    int statusCode = 200;
+    String responseBody;
+    int statusCode;
 
-    if ("GET".equalsIgnoreCase(method) && path.equals(statusPath)) { // return elevator Status
+    if ("GET".equalsIgnoreCase(method) && path.equals(statusPath)) {
       // GET: Returns the elevator status in JSON format
-      ElevatorStatusResponse statusResponse = elevator.getElevatorStatus();
-      responseBody = mapper.writeValueAsString(statusResponse);
-      statusCode = 200;
-    } else if ("POST".equalsIgnoreCase(method)
-        && path.equals(stopsPath)) { // add request to elevator
-      // POST: Reads the JSON body and adds the target
-      try (InputStream is = exchange.getRequestBody()) {
-        ElevatorRequest request = mapper.readValue(is, ElevatorRequest.class);
-        if (elevator.addRequest(request)) {
-          statusCode = 200;
-        } else {
-          statusCode = 400;
-        }
-        responseBody = mapper.writeValueAsString(200);
-      } catch (IOException e) {
-        statusCode = 400;
-        responseBody = mapper.writeValueAsString(statusCode);
-        System.err.println("Invalid JSON payload: " + e.getMessage());
-      } catch (Exception e) {
-        statusCode = 500;
-        responseBody = mapper.writeValueAsString(statusCode);
-        System.err.println("Unknown exception: " + e.getMessage());
-      }
-    } else if ("POST".equalsIgnoreCase(method)
-        && path.equals(checkRequestCostPath)) { // check the cost of an incoming request
-      try (InputStream is = exchange.getRequestBody()) {
-        ElevatorRequest request = mapper.readValue(is, ElevatorRequest.class);
-
+      try {
+        ElevatorStatusResponse statusResponse = elevator.getElevatorStatus();
         statusCode = 200;
-        responseBody = mapper.writeValueAsString(elevator.checkRequestCost(request));
+        responseBody = mapper.writeValueAsString(statusResponse);
+      } catch (Exception e) {
+        statusCode = 500;
+        responseBody = mapper.writeValueAsString(statusCode);
+        System.err.println("Error getting elevator status: " + e.getMessage());
+      }
+    } else if ("POST".equalsIgnoreCase(method) && path.equals(stopsPath)) {
+      // POST: Reads the JSON body and adds the request to the elevator
+      try (InputStream is = exchange.getRequestBody()) {
+        ElevatorRequest request = mapper.readValue(is, ElevatorRequest.class);
+        if (request == null || !elevator.addRequest(request)) {
+          statusCode = 400;
+        } else {
+          statusCode = 200;
+        }
+        responseBody = mapper.writeValueAsString(statusCode);
       } catch (IOException e) {
         statusCode = 400;
         responseBody = mapper.writeValueAsString(statusCode);
@@ -79,7 +71,29 @@ public class ElevatorHandler implements HttpHandler {
         responseBody = mapper.writeValueAsString(statusCode);
         System.err.println("Unknown exception: " + e.getMessage());
       }
-    } else if (path.equals(stopsPath) || path.equals(statusPath)) {
+    } else if ("POST".equalsIgnoreCase(method) && path.equals(checkRequestCostPath)) {
+      // POST: Calculates the estimated cost of an incoming request
+      try (InputStream is = exchange.getRequestBody()) {
+        ElevatorRequest request = mapper.readValue(is, ElevatorRequest.class);
+        if (request == null) {
+          statusCode = 400;
+          responseBody = mapper.writeValueAsString(statusCode);
+        } else {
+          statusCode = 200;
+          responseBody = mapper.writeValueAsString(elevator.checkRequestCost(request));
+        }
+      } catch (IOException e) {
+        statusCode = 400;
+        responseBody = mapper.writeValueAsString(statusCode);
+        System.err.println("Invalid JSON payload: " + e.getMessage());
+      } catch (Exception e) {
+        statusCode = 500;
+        responseBody = mapper.writeValueAsString(statusCode);
+        System.err.println("Unknown exception: " + e.getMessage());
+      }
+    } else if (path.equals(stopsPath)
+        || path.equals(statusPath)
+        || path.equals(checkRequestCostPath)) {
       statusCode = 405;
       responseBody = mapper.writeValueAsString(statusCode);
       System.err.println("Method Not Allowed");
