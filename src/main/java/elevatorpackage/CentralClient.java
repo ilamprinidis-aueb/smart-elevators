@@ -1,31 +1,47 @@
 package elevatorpackage;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import datastructures.Pair;
 import java.io.IOException;
 import java.net.URI;
+import java.net.URLEncoder;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
-
-import datastructures.Pair;
+import java.nio.charset.StandardCharsets;
+import java.time.Duration;
 
 /*
 The Central Client does the Elevator -> Central Control communication
 for registering and unregistering an elevator.
 */
-
 public class CentralClient {
-  final String CENTRAL_URI = "http://localhost:8080";
+  private static final String DEFAULT_CENTRAL_URI = "http://localhost:8080";
+  private static final Duration TIMEOUT = Duration.ofSeconds(2);
+
+  private final String centralUri;
+  private final HttpClient client;
+  private final ObjectMapper mapper;
 
   // Outgoing JSON request for register (only elevatorId for now)
   public record RegisterRequest(String elevatorId) {}
 
-  private final ObjectMapper mapper = new ObjectMapper();
-
   public record RegisterResponse(int status, int minFloor, int maxFloor) {}
 
+  public CentralClient() {
+    this(DEFAULT_CENTRAL_URI);
+  }
+
+  public CentralClient(String centralUri) {
+    this.centralUri = centralUri;
+    this.client = HttpClient.newBuilder().connectTimeout(TIMEOUT).build();
+    this.mapper = new ObjectMapper();
+  }
+
   public Pair<Integer, Integer> registerElevator(String elevatorId) throws InterruptedException {
-    HttpClient client = HttpClient.newHttpClient();
+    if (elevatorId == null || elevatorId.isBlank()) {
+      return null;
+    }
 
     try {
       RegisterRequest payload = new RegisterRequest(elevatorId);
@@ -34,8 +50,9 @@ public class CentralClient {
 
       HttpRequest request =
           HttpRequest.newBuilder()
-              .uri(URI.create(CENTRAL_URI + "/api/v1/central/elevators/register"))
+              .uri(URI.create(centralUri + "/api/v1/central/elevators/register"))
               .header("Content-Type", "application/json")
+              .timeout(TIMEOUT)
               .POST(HttpRequest.BodyPublishers.ofString(json))
               .build();
 
@@ -46,7 +63,6 @@ public class CentralClient {
         RegisterResponse body = mapper.readValue(response.body(), RegisterResponse.class);
         return new Pair<>(body.minFloor(), body.maxFloor());
       }
-
     } catch (IOException e) {
       System.out.println(e.getMessage());
     }
@@ -54,20 +70,27 @@ public class CentralClient {
     return null;
   }
 
-  public void unregisterElevator(String elevatorId) throws InterruptedException {
-    HttpClient client = HttpClient.newHttpClient();
+  public boolean unregisterElevator(String elevatorId) throws InterruptedException {
+    if (elevatorId == null || elevatorId.isBlank()) {
+      return false;
+    }
 
     try {
+      String encodedId = URLEncoder.encode(elevatorId, StandardCharsets.UTF_8);
+
       HttpRequest request =
           HttpRequest.newBuilder()
-              .uri(URI.create(CENTRAL_URI + "/api/v1/central/elevators/" + elevatorId))
+              .uri(URI.create(centralUri + "/api/v1/central/elevators/" + encodedId))
+              .timeout(TIMEOUT)
               .DELETE()
               .build();
 
       HttpResponse<String> response = client.send(request, HttpResponse.BodyHandlers.ofString());
       System.out.println(response.statusCode() + " " + response.body());
+      return response.statusCode() == 200;
     } catch (IOException e) {
       System.out.println(e.getMessage());
+      return false;
     }
   }
 }
