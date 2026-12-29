@@ -1,7 +1,9 @@
 package evaluation.report;
 
 import evaluation.conformance.CheckResult;
+import evaluation.metrics.MetricColumn;
 import evaluation.metrics.RunMetrics;
+import evaluation.metrics.Summary;
 import java.io.PrintStream;
 import java.util.List;
 import java.util.Locale;
@@ -66,6 +68,54 @@ public final class Report {
           c.overloadedRejections());
     } else {
       out.println("  CC: δεν έδωσε metrics");
+    }
+  }
+
+  /**
+   * Προειδοποίηση για το --repeat: οι εκτελέσεις δεν είναι ανεξάρτητες αν ο CC δεν μηδενίζει τους
+   * ανελκυστήρες με το PUT /central/config (π.χ. το σύστημα της ομάδας). Τότε η 2η και η 3η
+   * ξεκινούν από όπου σταμάτησε η προηγούμενη. Δεν τυπώνει τίποτα για μία μόνο εκτέλεση.
+   */
+  public static void printRepeatWarning(int repeat, PrintStream out) {
+    if (repeat <= 1) {
+      return;
+    }
+    out.println(
+        "  ! --repeat "
+            + repeat
+            + ": οι ανελκυστήρες δεν γυρίζουν στο ισόγειο ανάμεσα στις εκτελέσεις, εκτός αν το PUT"
+            + " /central/config τους μηδενίζει (όπως στο σύστημα αναφοράς).");
+    out.println(
+        "    Αλλιώς η 2η και οι επόμενες ξεκινούν από άλλους ορόφους και ο μέσος όρος δεν"
+            + " συγκρίνεται με μία καθαρή εκτέλεση.");
+  }
+
+  /**
+   * Μέσος όρος πάνω σε πολλές εκτελέσεις του ίδιου σεναρίου, με τυπική απόκλιση και εύρος
+   * (min–max). Στήλες χωρίς καμία τιμή (π.χ. ο CC δεν έδωσε metrics σε καμία εκτέλεση)
+   * παραλείπονται.
+   */
+  public static void printSummary(List<RunMetrics> runs, PrintStream out) {
+    if (runs.isEmpty()) {
+      return;
+    }
+    out.println(
+        "TS · σενάριο " + runs.get(0).scenario() + ": μέσος όρος " + runs.size() + " εκτελέσεων");
+    for (MetricColumn c : MetricColumn.ALL) {
+      Summary s = c.summarize(runs);
+      if (s.count() == 0) {
+        continue;
+      }
+      String unit = c.unit().isEmpty() ? "" : " " + c.unit();
+      out.printf(
+          Locale.ROOT,
+          "  %-24s %.1f%s  (± %.1f, από %.1f έως %.1f)%n",
+          c.label(),
+          s.mean(),
+          unit,
+          s.stdDev(),
+          s.min(),
+          s.max());
     }
   }
 }

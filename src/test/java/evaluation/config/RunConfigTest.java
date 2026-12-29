@@ -101,4 +101,38 @@ public class RunConfigTest {
   public void rejectsAnElevatorWithoutUrl() {
     RunConfig.parse(new String[] {"--cc", "http://localhost:8080", "--elevators", "A"});
   }
+
+  @Test
+  public void readsRepeatAndCsv() {
+    RunConfig c =
+        RunConfig.parse(
+            new String[] {
+              "--cc",
+              "http://localhost:8080",
+              "--mode",
+              "evaluate",
+              "--scenario",
+              "s.csv",
+              "--repeat",
+              "3",
+              "--csv",
+              "results/s.csv"
+            });
+
+    assertEquals(3, c.repeat());
+    assertEquals(Path.of("results/s.csv"), c.csvFile());
+  }
+
+  @Test
+  public void runsOnceWithoutCsvByDefault() {
+    RunConfig c = RunConfig.parse(new String[] {"--cc", "http://localhost:8080"});
+
+    assertEquals(1, c.repeat());
+    assertNull(c.csvFile());
+  }
+
+  @Test(expected = IllegalArgumentException.class)
+  public void repeatMustBePositive() {
+    RunConfig.parse(new String[] {"--cc", "http://localhost:8080", "--repeat", "0"});
+  }
 }

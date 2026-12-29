@@ -82,6 +82,19 @@ public class ReportTest {
   }
 
   /** Τρέχει μια εκτύπωση και επιστρέφει ό,τι γράφτηκε, με ίδιο τέλος γραμμής σε κάθε σύστημα. */
+  @Test
+  public void repeatWarnsThatElevatorsDoNotReturnToTheGroundFloor() {
+    String text = print(out -> Report.printRepeatWarning(3, out));
+
+    assertTrue(text, text.contains("--repeat 3"));
+    assertTrue(text, text.contains("ισόγειο"));
+  }
+
+  @Test
+  public void oneRunHasNoRepeatWarning() {
+    assertEquals("", print(out -> Report.printRepeatWarning(1, out)));
+  }
+
   private static String print(Consumer<PrintStream> action) {
     ByteArrayOutputStream bytes = new ByteArrayOutputStream();
     try (PrintStream out = new PrintStream(bytes, true, StandardCharsets.UTF_8)) {
