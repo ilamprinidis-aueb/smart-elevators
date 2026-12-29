@@ -5,61 +5,79 @@ import org.junit.Before;
 import org.junit.Test;
 
 public class TestMotor {
+  private static final double SPEED = 2.0;
+  private static final int ONE_SECOND = 100; // shortened "second" so door tests run fast
+  private static final double DELTA = 0.001;
+
   private Motor motor;
   private ElevatorPosition position;
   private Door door;
-  private final double standardSpeed = 2;
 
   @Before
   public void setup() {
     position = new ElevatorPosition(0);
     door = new Door();
-    motor = new Motor(standardSpeed, position, door, 50);
+    motor = new Motor(SPEED, position, door, ONE_SECOND);
   }
 
   @Test
-  public void testConstructorAndInitialState() {
-    Assert.assertEquals("failure - wrong motor speed", standardSpeed, motor.getSpeed(), 0.001);
-    Assert.assertEquals(
-        "failure - motor should start ON", Motor.MotorStatus.ON, motor.getMotorStatus());
-    Assert.assertEquals(
-        "failure - door should start closed", Door.DoorStatus.CLOSE, door.getDoorStatus());
+  public void startsOnWithClosedDoor() {
+    Assert.assertEquals(SPEED, motor.getSpeed(), DELTA);
+    Assert.assertEquals(Motor.MotorStatus.ON, motor.getMotorStatus());
+    Assert.assertEquals(Door.DoorStatus.CLOSE, door.getDoorStatus());
   }
 
   @Test
-  public void testSetAndGetMotorStatus() {
+  public void movesUpAndDown() {
+    motor.moveElevator(1, 1.0);
+    Assert.assertEquals(SPEED, position.getPosition(), DELTA);
+    motor.moveElevator(-1, 1.0);
+    Assert.assertEquals(0, position.getPosition(), DELTA);
+  }
+
+  @Test
+  public void distanceIsProportionalToElapsedTime() {
+    motor.moveElevator(1, 0.25);
+    Assert.assertEquals(SPEED * 0.25, position.getPosition(), DELTA);
+  }
+
+  @Test
+  public void doesNotMoveWhenOffAndMovesAgainWhenOn() {
     motor.setMotorStatus(Motor.MotorStatus.OFF);
-    Assert.assertEquals(
-        "failure - motor status should be OFF", Motor.MotorStatus.OFF, motor.getMotorStatus());
+    motor.moveElevator(1, 1.0);
+    Assert.assertEquals(0, position.getPosition(), DELTA);
 
     motor.setMotorStatus(Motor.MotorStatus.ON);
-    Assert.assertEquals(
-        "failure - motor status should be ON", Motor.MotorStatus.ON, motor.getMotorStatus());
+    motor.moveElevator(1, 1.0);
+    Assert.assertEquals(SPEED, position.getPosition(), DELTA);
   }
 
-  @Test
-  public void testMoveElevatorUpAndDown() {
-    double initialPos = position.getPosition();
-    int fps = 10;
-
-    motor.moveElevator(1, fps);
-    Assert.assertEquals(
-        "failure - wrong upward displacement",
-        initialPos + (standardSpeed / fps),
-        position.getPosition(),
-        0.001);
-
-    motor.moveElevator(-1, fps);
-    Assert.assertEquals(
-        "failure - wrong downward displacement", initialPos, position.getPosition(), 0.001);
+  @Test(timeout = 5000)
+  public void opensAndClosesDoor() {
+    motor.openDoor();
+    Assert.assertEquals(Door.DoorStatus.OPEN, door.getDoorStatus());
+    motor.closeDoor();
+    Assert.assertEquals(Door.DoorStatus.CLOSE, door.getDoorStatus());
   }
 
-  @Test(timeout = 10000)
-  public void testOpenDoorsCompletesCycle() {
-    motor.openDoors();
-    Assert.assertEquals(
-        "failure - door should be closed after openDoors cycle",
-        Door.DoorStatus.CLOSE,
-        door.getDoorStatus());
+  @Test(timeout = 5000)
+  public void doorPassesThroughOpeningState() throws InterruptedException {
+    Thread opener = new Thread(() -> motor.openDoor());
+    opener.start();
+    Thread.sleep(ONE_SECOND);
+    Assert.assertEquals(Door.DoorStatus.OPENING, door.getDoorStatus());
+    opener.join();
+    Assert.assertEquals(Door.DoorStatus.OPEN, door.getDoorStatus());
+  }
+
+  @Test(expected = IllegalStateException.class)
+  public void cannotOpenDoorThatIsNotClosed() {
+    door.setDoorStatus(Door.DoorStatus.OPEN);
+    motor.openDoor();
+  }
+
+  @Test(expected = IllegalStateException.class)
+  public void cannotCloseDoorThatIsNotOpen() {
+    motor.closeDoor();
   }
 }

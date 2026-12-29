@@ -14,7 +14,7 @@ public class Motor {
   private volatile MotorStatus motorStatus;
   private volatile ElevatorPosition position;
   private volatile Door door;
-  private int oneSecond;
+  int oneSecond;
 
   public Motor(double speed, ElevatorPosition position, Door door, int oneSecond) {
     this.speed = speed;
@@ -24,29 +24,43 @@ public class Motor {
     motorStatus = MotorStatus.ON;
   }
 
-  public void moveElevator(int dir, int fps) {
+  public void moveElevator(int dir, double dtSeconds) {
     if (motorStatus == MotorStatus.OFF) {
     return;
   }
-    position.changePosition(speed / fps * dir);
+    position.changePosition(speed * dtSeconds * dir);
     // if the elevator moves fps times in one second and its speed is speedm/s then
     // the elevator should move speed / fps each time
     // if dir == -1 : it moves downwards
     // if dir == 1 : it moves upwards
   }
 
-  public void openDoors() {
+  public void openDoor() {
+    if(door.getDoorStatus() != Door.DoorStatus.CLOSE) {
+      throw new IllegalStateException("Door not close");
+    }
     try {
       door.setDoorStatus(Door.DoorStatus.OPENING);
       System.out.println("Elevator's doors opening");
+      
       Thread.sleep(2 * oneSecond);
 
       door.setDoorStatus(Door.DoorStatus.OPEN);
       System.out.println("Elevator's doors open");
-      Thread.sleep(4 * oneSecond);
+    } catch (InterruptedException e) {
+      System.out.println("Thread interrupted");
+      Thread.currentThread().interrupt();
+    }
+  }
 
+  public void closeDoor() {
+    if(door.getDoorStatus() != Door.DoorStatus.OPEN) {
+      throw new IllegalStateException("Door not open");
+    }
+    try {
       door.setDoorStatus(Door.DoorStatus.CLOSING);
       System.out.println("Elevator's doors closing");
+      
       Thread.sleep(2 * oneSecond);
 
       door.setDoorStatus(Door.DoorStatus.CLOSE);
@@ -54,7 +68,7 @@ public class Motor {
     } catch (InterruptedException e) {
       System.out.println("Thread interrupted");
       Thread.currentThread().interrupt();
-    }
+    } 
   }
 
   public double getSpeed() {

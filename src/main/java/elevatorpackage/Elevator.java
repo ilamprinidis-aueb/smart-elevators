@@ -6,6 +6,7 @@ import elevatorpackage.elevatorelements.*;
 
 import java.io.IOException;
 import java.time.Instant;
+import java.time.Duration;
 
 public class Elevator implements Runnable {
 
@@ -33,11 +34,12 @@ public class Elevator implements Runnable {
   public record ElevatorRequest(int sourceFloor, int destinationFloor) {}
 
   public static int oneSecond = 1000; // .sleep(1000) is equal to one second
-  public final static double e = 0.05;
+  public final static double ARRIVAL_TOLERANCE_METERS = 0.05;
   public final static double heightBetweenFloorsMeters = 3; // meters
-  public final static int fps = 100; // how many times the elevator will change position in 1 second
+  public static int fps = 25; // how many times the elevator will change position in 1 second
 
   public final int CAPACITY;
+  int peopleInside;
 
   Cage cage; // not used
   Motor motor;
@@ -45,13 +47,14 @@ public class Elevator implements Runnable {
   String elevatorID;
   int port;
   private Path elevatorPath;
-  private SafetyController safety;
+  private volatile SafetyController safety;
   volatile int floor; // last floor the elevator was
   volatile ElevatorPosition altitude; // meters
   volatile int targetFloor; // MAX_VALUE means there are no target floors
   volatile Direction direction;
   volatile OperatingState operatingState;
   volatile boolean running;
+  Instant last = Instant.now();
 
   private ElevatorServer server;
   private CentralClient client;
@@ -104,9 +107,6 @@ public class Elevator implements Runnable {
       return;
     }
 
-    running = true;
-    new Thread(this).start();
-
     client = new CentralClient();
     // Register elevator
     try {
@@ -119,13 +119,24 @@ public class Elevator implements Runnable {
     } catch (InterruptedException e) {
       System.out.println("Couldn't register elevator " + elevatorID);
       Thread.currentThread().interrupt();
+      return;
     }
+
+    running = true;
+    new Thread(this).start();
   }
 
   @Override
   public void run() {
     while (running && !Thread.currentThread().isInterrupted()) {
-      checkState();
+      try {
+        checkState();
+      } catch (IllegalStateException e) {
+        System.out.println("Elevator " + elevatorID + ": " + e.getMessage());
+        operatingState = OperatingState.EMERGENCY_STOP;
+      }
+      last = Instant.now();
+      elevatorSleep(oneSecond / fps);
     }
   }
 
@@ -164,23 +175,18 @@ public class Elevator implements Runnable {
 
   private void emergencyStop() {
     safety.handleEmergencyStop();
-    elevatorSleep(100);
   }
 
   private void fireAlarm() {
     safety.handleFireAlarm();
-    if (safety.isFireAlarmLocked()) {
-      elevatorSleep(100);
-    }
   }
 
   private void noPower() {
     safety.handleNoPower();
-    elevatorSleep(100);
   }
 
   private void overloaded() {
-    elevatorSleep(100);
+    //
   }
 
   private void checkTargetFloor() {
@@ -193,7 +199,7 @@ public class Elevator implements Runnable {
 
   private boolean checkDirection(){
     if (targetFloor != Integer.MAX_VALUE){
-      if(Math.abs(targetFloor * heightBetweenFloorsMeters - altitude.getPosition()) < e) {
+      if(Math.abs(targetFloor * heightBetweenFloorsMeters - altitude.getPosition()) < ARRIVAL_TOLERANCE_METERS) {
         reachedDestination();
         return true;
       } else if (targetFloor * heightBetweenFloorsMeters > altitude.getPosition()) {
@@ -208,33 +214,19 @@ public class Elevator implements Runnable {
   }
 
   private void move() {
-    switch (direction) {
-      case UP:
-        if (altitude.getPosition() < targetFloor * heightBetweenFloorsMeters) {
-          moveTowards(1);
-        }
-        break;
-      case DOWN:
-        if (altitude.getPosition() > targetFloor * heightBetweenFloorsMeters) {
-          moveTowards(-1);
-        }
-        break;
-      case IDLE:
-        elevatorSleep((int) oneSecond / fps);
-        // if the elevator is IDLE it sleeps for 1/fps of a second.
-        // This prevents the CPU from checking millions of times per second if a new target floor
-        // was added
-        // Now it only checks fps times per second
-        break;
+    if(direction != Direction.IDLE) {
+      moveTowards(direction == Direction.UP ? 1 : -1);
     }
   }
 
   void moveTowards(int dir) { // if dir == -1 it moves downwards, if it is 1 it moves upwards
     if (!safety.assertSafeToMove(dir)) {
-      elevatorSleep(100);
       return;
     }
-    motor.moveElevator(dir, fps);
+    Instant now = Instant.now();
+    double dtSeconds = Duration.between(last, now).toNanos() / 1_000_000_000.0 * 1000 / oneSecond;
+    motor.moveElevator(dir, dtSeconds);
+    checkLimits();
     if(targetFloor != Integer.MAX_VALUE) {
       double target = targetFloor * heightBetweenFloorsMeters;
       if (dir * (altitude.getPosition() - target) >= 0) {
@@ -242,15 +234,22 @@ public class Elevator implements Runnable {
       }
     }
     updateFloor(dir);
-    elevatorSleep((int) (oneSecond / fps));
   }
 
-  private synchronized void updateFloor(int dir) {
-    if (Math.abs(altitude.getPosition() - floor * heightBetweenFloorsMeters)
-        >= heightBetweenFloorsMeters) { // if it reached a new floor, we update the floor variable
+  private void checkLimits() {
+    if(altitude.getPosition() > safety.maxFloor * heightBetweenFloorsMeters) {
+      altitude.setPosition(safety.maxFloor * heightBetweenFloorsMeters);
+    } else if(altitude.getPosition() < safety.minFloor * heightBetweenFloorsMeters) {
+      altitude.setPosition(safety.minFloor * heightBetweenFloorsMeters);
+    }
+  }
+
+  public synchronized void updateFloor(int dir) {
+    while (dir * (altitude.getPosition() - floor * heightBetweenFloorsMeters)
+      >= heightBetweenFloorsMeters) { // if it reached a new floor, we update the floor variable
       floor += dir;
       elevatorPath.updateFloor(floor);
-      System.out.println("Elevator " + elevatorID + " is in floor " + floor);
+      System.out.println("Elevator " + elevatorID + " is in floor " + floor + " with " + peopleInside + " people inside");
     }
   }
 
@@ -259,8 +258,8 @@ public class Elevator implements Runnable {
     floor = targetFloor;
     targetFloor = Integer.MAX_VALUE;
     direction = Direction.IDLE;
-    System.out.println("\nElevator " + elevatorID + " reached destination floor " + floor);
-    elevatorPath.reachedStop();
+    System.out.println("Elevator " + elevatorID + " reached destination floor " + floor);
+    peopleInside += elevatorPath.reachedStop();
   }
 
   private void elevatorSleep(int timeInMS) {
@@ -282,7 +281,8 @@ public class Elevator implements Runnable {
   }
 
   public synchronized boolean addRequest(ElevatorRequest elevatorRequest) {
-    if (!safety.canAcceptRequest(elevatorRequest)) {
+    if (safety == null || !safety.canAcceptRequest(elevatorRequest)) {
+      System.out.println("Elevator can't accept request due to safety reasons");
       return false;
     }
     elevatorPath.addRequest(
@@ -292,13 +292,17 @@ public class Elevator implements Runnable {
     System.out.println(elevatorPath.printAll());
     return true;
   }
+
   private void openDoorsSafely() {
     safety.assertSafeToOpenDoors();
-    motor.openDoors();
+    motor.openDoor();
+    elevatorSleep(4*oneSecond);
+    motor.closeDoor();
   }
 
   public synchronized long checkRequestCost(ElevatorRequest elevatorRequest) {
-    if (!safety.canAcceptRequest(elevatorRequest)) {
+    if (safety == null || !safety.canAcceptRequest(elevatorRequest)) {
+      System.out.println("Elevator can't accept request due to safety reasons");
       return Long.MAX_VALUE;   // means "this elevator can't take it"
     }
     return elevatorPath.imagineRequest(
@@ -307,7 +311,13 @@ public class Elevator implements Runnable {
 
   synchronized void clearStops() {
     targetFloor = Integer.MAX_VALUE;
+    peopleInside = 0;
     elevatorPath.clear();
+  }
+
+  synchronized void setEvacuationTarget(int floor, Direction dir) {
+    this.targetFloor = floor;
+    this.direction = dir;
   }
 
   public synchronized void resetSafety() {
@@ -315,8 +325,16 @@ public class Elevator implements Runnable {
   }
 
   public synchronized void stop() {
-    running = false;
-    server.stop();
+    try {
+      client.unregisterElevator(elevatorID);
+      running = false;
+      server.stop();
+    } catch (InterruptedException e) {
+      System.out.println(e);
+    } finally {
+      running = false;
+      server.stop();
+    }
     return;
   }
 }

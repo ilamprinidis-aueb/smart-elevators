@@ -201,9 +201,10 @@ public class Path {
     currentPosition = floor;
   } 
 
-  public synchronized void reachedStop() {
+  public synchronized int reachedStop() {
+    int peoplePickedUp = 0; //negative number means we dropped off more people than we picked up
     if (stops.isEmpty()) {
-      return;
+      return 0;
     }
     Stop lastStop = stops.get(0);
 
@@ -214,15 +215,19 @@ public class Path {
       Stop topStop = stops.get(0); 
       int id = topStop.id;
       if (topStop.type == StopType.DROPOFF) {
+        peoplePickedUp--;
         if (!removeRequest(id)) {
           throw new IllegalStateException(
               "Tried to remove request with id " + id + " but it does not exist.");
         }
       } else if (topStop.type == StopType.PICKUP) {
+        peoplePickedUp++;
         updateRequestToPicked(id);
       }
       stops.remove(0);
     }
+
+    return peoplePickedUp;
   }
 
   private synchronized void updateRequestToPicked(int id) {
