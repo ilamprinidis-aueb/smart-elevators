@@ -186,6 +186,17 @@ public class EvaluationMainTest {
   }
 
   @Test
+  public void saysWhichElevatorDoesNotAnswerWhileTheScenarioRuns() throws Exception {
+    try (FakeElevator a = new FakeElevator("A");
+        FakeCentral cc = new FakeCentral(a, "A", false)) {
+      assertEquals(0, evaluate(cc, a, "--elevators", "A=http://127.0.0.1:1", "--timeout", "1"));
+    }
+
+    int notice = out().indexOf("! ο ανελκυστήρας A δεν δίνει κατάσταση");
+    assertTrue(out(), notice >= 0 && notice < out().indexOf("TS · σενάριο mini"));
+  }
+
+  @Test
   public void unwritableCsvIsReportedButTheResultsAreStillPrinted() throws Exception {
     Path plainFile = folder.newFile("plain-file").toPath();
     try (FakeElevator a = new FakeElevator("A");

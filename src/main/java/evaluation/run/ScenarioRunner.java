@@ -15,6 +15,7 @@ import java.io.IOException;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.Consumer;
 
 /**
  * Ο "μαέστρος" της λειτουργίας evaluate: εκτελεί ένα σενάριο από την αρχή ως το τέλος.
@@ -34,6 +35,7 @@ public class ScenarioRunner {
   private Integer listenPort;
   private int eventsReceived;
   private int eventsRejected;
+  private Consumer<String> notices = message -> {};
 
   public ScenarioRunner(
       CentralApi central, ElevatorApi elevators, long pollIntervalMs, Duration timeout) {
@@ -60,6 +62,15 @@ public class ScenarioRunner {
    */
   public ScenarioRunner listenOn(int port) {
     this.listenPort = port;
+    return this;
+  }
+
+  /**
+   * Πού γράφουμε ό,τι πρέπει να μάθει ο χρήστης ΟΣΟ τρέχει το σενάριο: ότι ένας ανελκυστήρας δεν
+   * απαντά. Αν δεν οριστεί, δεν γράφεται τίποτα.
+   */
+  public ScenarioRunner notifyTo(Consumer<String> listener) {
+    this.notices = listener;
     return this;
   }
 
@@ -138,7 +149,11 @@ public class ScenarioRunner {
     if (pollIntervalMs > 0) {
       poller =
           new ElevatorPoller(
-              elevators, tracker, pollIntervalMs, () -> System.currentTimeMillis() - start);
+              elevators,
+              tracker,
+              pollIntervalMs,
+              () -> System.currentTimeMillis() - start,
+              notices);
       poller.start();
     }
     try {

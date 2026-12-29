@@ -80,6 +80,7 @@ public final class EvaluationMain {
         ScenarioRunner runner =
             new ScenarioRunner(
                 central, elevators, config.pollIntervalMs(), config.timeout(), config.lenient());
+        runner.notifyTo(message -> out.println("  ! " + message));
         if (config.listenPort() != null) {
           runner.listenOn(config.listenPort());
         }
