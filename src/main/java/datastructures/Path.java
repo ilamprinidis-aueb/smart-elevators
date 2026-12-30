@@ -32,24 +32,25 @@ public class Path {
   private List<Request> requests = new ArrayList<Request>();
 
   private final int CAPACITY;
-  private final int FUEL_COST = 10;
+  private final double FUEL_COST;
   // 5 -> 25
   private final LongUnaryOperator WAIT_COST = x -> x*x;
 
   static final int MAX_REQUEST_ID = 1000000;
-  static final int DOORS_DELAY = 8;
-  static final int MOVE_DELAY = 5;
+  final double DOORS_DELAY;
+  final double MOVE_DELAY;
 
-  public Path(int currentFloor, int capacity) {
+  public Path(int currentFloor, int capacity, double doors_delay, double move_delay, double fuel_cost) {
     this.currentPosition = currentFloor;
     this.stops = new ArrayList<Stop>();
     this.CAPACITY = capacity;
+    this.DOORS_DELAY = doors_delay;
+    this.MOVE_DELAY = move_delay;
+    this.FUEL_COST = fuel_cost;
   }
 
-  public Path(int currentFloor, int capacity, List<Request> requests) {
-    this.currentPosition = currentFloor;
-    this.stops = new ArrayList<Stop>();
-    this.CAPACITY = capacity;
+  public Path(int currentFloor, int capacity, double doors_delay, double move_delay, double fuel_cost, List<Request> requests) {
+    this(currentFloor, capacity, doors_delay, move_delay, fuel_cost);
     this.requests = new ArrayList<Request>(requests);
   }
   
@@ -106,8 +107,6 @@ public class Path {
     stops.clear();
     stops.addAll(bestStops);
     //System.out.println("The request reached the result :" + stops);
-
-    return ;
   }
 
   private synchronized void copyFrom(Path path) {
@@ -126,7 +125,7 @@ public class Path {
     List<Request> newRequestList = new ArrayList<Request>(requests);
     for (int i = 0; i < n; i++) {
       Collections.shuffle(newRequestList);
-      Path newPath = new Path(currentPosition, CAPACITY, newRequestList);
+      Path newPath = new Path(currentPosition, CAPACITY, DOORS_DELAY, MOVE_DELAY, FUEL_COST, newRequestList);
       newPath.calculatePath(now);
 
       if (newPath.calculateCost(now) < calculateCost(now)) {
@@ -254,6 +253,14 @@ public class Path {
     return stops.get(0).floor;
   }
 
+  public synchronized List<Integer> getPath() {
+    List<Integer> floors = new ArrayList<>();
+    for (Stop stop : stops) {
+      floors.add(stop.floor());
+    }
+    return floors;
+  }
+
   @Override
   public synchronized String toString() {
     String msg = "";
@@ -289,25 +296,12 @@ public class Path {
   public synchronized long imagineRequest(int sourceFloor, int destinationFloor) {
     long now = Instant.now().getEpochSecond();
 
-    Path copy =  new Path(currentPosition, CAPACITY);
+    Path copy =  new Path(currentPosition, CAPACITY, DOORS_DELAY, MOVE_DELAY, FUEL_COST);
     copy.copyFrom(this);
     copy.addRequest(sourceFloor, destinationFloor);
     copy.calculatePath(now);
 
     calculatePath(now); //Imagine Request can be called withoud updating the object path
     return copy.calculateCost(now) - calculateCost(now);
-  }
-
-  public static void main(String args[]) {
-    Path myPath = new Path(11,1);
-    
-    myPath.addRequest(12,14);
-    myPath.addRequest(2,12);
-    
-    long now = Instant.now().getEpochSecond();
-    myPath.calculatePath(now);
-
-    System.out.println(myPath.printAll());
-
   }
 }

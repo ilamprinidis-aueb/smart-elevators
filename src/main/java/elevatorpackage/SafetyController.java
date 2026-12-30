@@ -2,7 +2,6 @@ package elevatorpackage;
 
 import elevatorpackage.elevatorelements.Door;
 import elevatorpackage.elevatorelements.Motor;
-import elevatorpackage.elevatorelements.Door.DoorStatus;
 
 public class SafetyController {
 
@@ -33,28 +32,28 @@ public class SafetyController {
 
 
   /**
-   * Κεντρικός έλεγχος πριν από κάθε βήμα κίνησης του κινητήρα.
-   * Αν αποτύχει έστω μία συνθήκη, κόβει τον κινητήρα (MotorStatus.OFF).
-  */
+   * Central check before every motor movement step.
+   * If even one condition fails, cuts motor power (MotorStatus.OFF).
+   */
   public boolean assertSafeToMove(int dir) {
-    // 1. Έλεγχος κατάστασης λειτουργίας (επιτρέπεται κίνηση μόνο σε NORMAL και FIRE_ALARM πριν το κλείδωμα)
+    // 1. Operating state check (movement allowed only in NORMAL and FIRE_ALARM before lock)
     if (elevator.operatingState != Elevator.OperatingState.NORMAL
         && elevator.operatingState != Elevator.OperatingState.FIRE_ALARM
         || fireAlarmLocked) {
-      cutMotorPower("Κίνηση μπλοκαρισμένη λόγω κατάστασης: " + elevator.operatingState);
+      cutMotorPower("Movement blocked due to state: " + elevator.operatingState);
       return false;
     }
 
-    // 2. Έλεγχος πόρτας: απαγορεύεται η τροφοδοσία αν δεν είναι CLOSE
+    // 2. Door check: power is forbidden if not CLOSE
     if (elevator.door.getDoorStatus() != Door.DoorStatus.CLOSE) {
       cutMotorPower(
-          "Μπλοκάρισμα κινητήρα: Η πόρτα δεν είναι κλειστή ("
+          "Motor blocked: Door is not closed ("
               + elevator.door.getDoorStatus()
               + ").");
       return false;
     }
 
-    // 3. Έλεγχος τερματικών διακοπτών φρεατίου (Shaft Limits)
+    // 3. Shaft limit switches check (Shaft Limits)
     if (!checkShaftLimits(dir)) {
       return false;
     }
@@ -64,13 +63,13 @@ public class SafetyController {
   }
 
   /**
-   * Έλεγχος πριν το άνοιγμα των πορτών.
-   * Πετάει IllegalStateException αν ο θάλαμος δεν είναι ευθυγραμμισμένος ή αν κινείται.
+   * Check before opening doors.
+   * Throws IllegalStateException if the car is not aligned or is moving.
    */
   public void assertSafeToOpenDoors() {
     if (elevator.direction != Elevator.Direction.IDLE) {
       throw new IllegalStateException(
-          "Απαγορεύεται το άνοιγμα πορτών όσο ο ανελκυστήρας κινείται (direction="
+          "Opening doors is forbidden while the elevator is moving (direction="
               + elevator.direction
               + ").");
     }
@@ -79,7 +78,7 @@ public class SafetyController {
       double expectedAltitude = elevator.floor * Elevator.heightBetweenFloorsMeters;
       throw new IllegalStateException(
           String.format(
-              "Απαγορεύεται το άνοιγμα πορτών: ο θάλαμος δεν είναι ευθυγραμμισμένος "
+              "Opening doors is forbidden: car is not aligned "
                   + "(altitude=%.3fm, floor=%d -> %.3fm).",
               elevator.altitude.getPosition(), elevator.floor, expectedAltitude));
     }
@@ -92,31 +91,31 @@ public class SafetyController {
   }
 
 
-  // 2. ΟΡΙΑ ΦΡΕΑΤΙΟΥ & ΕΛΕΓΧΟΣ ΑΙΤΗΜΑΤΩΝ (SHAFT LIMITS)
+  // 2. SHAFT LIMITS & REQUEST VALIDATION
 
   /**
-   * Ελέγχει τους τερματικούς διακόπτες πάνω/κάτω.
-   * Σε υπέρβαση, κόβει ακαριαία τον κινητήρα, καταγράφει σφάλμα και γυρνάει σε EMERGENCY_STOP.
+   * Checks upper/lower shaft limit switches.
+   * On violation, immediately cuts motor power, logs an error, and switches to EMERGENCY_STOP.
    */
   private boolean checkShaftLimits(int dir) {
     double currentAlt = elevator.altitude.getPosition();
     double minAlt = minFloor * Elevator.heightBetweenFloorsMeters;
     double maxAlt = maxFloor * Elevator.heightBetweenFloorsMeters;
 
-    // Τερματικός διακόπτης κάτω
+    // Lower limit switch
     if (dir == -1 && (currentAlt - minAlt) <= 0.0) {
       triggerLimitViolation(
           String.format(
-              "Υπέρβαση κάτω ορίου φρεατίου! altitude=%.2fm < min=%.2fm (floor %d)",
+              "Lower shaft limit exceeded! altitude=%.2fm < min=%.2fm (floor %d)",
               currentAlt, minAlt, minFloor));
       return false;
     }
 
-    // Τερματικός διακόπτης πάνω
+    // Upper limit switch
     if (dir == 1 && (currentAlt - maxAlt) >= 0.0) {
       triggerLimitViolation(
           String.format(
-              "Υπέρβαση άνω ορίου φρεατίου! altitude=%.2fm > max=%.2fm (floor %d)",
+              "Upper shaft limit exceeded! altitude=%.2fm > max=%.2fm (floor %d)",
               currentAlt, maxAlt, maxFloor));
       return false;
     }
@@ -137,7 +136,7 @@ public class SafetyController {
   }
 
   /**
-   * Έλεγχος για κάθε νέο REST αίτημα πριν μπει στο Path.
+   * Check for every new REST request before entering the Path.
    */
   public boolean canAcceptRequest(Elevator.ElevatorRequest request) {
 
@@ -147,7 +146,7 @@ public class SafetyController {
       System.err.println(
           "[SAFETY - "
               + elevator.elevatorID
-              + "] Απόρριψη αιτήματος: ανελκυστήρας σε κατάσταση "
+              + "] Request rejected: elevator in state "
               + elevator.operatingState);
       return false;
     }
@@ -157,7 +156,7 @@ public class SafetyController {
       System.err.println(
           "[SAFETY - "
               + elevator.elevatorID
-              + "] Απόρριψη αιτήματος εκτός ορίων ["
+              + "] Request rejected out of bounds ["
               + minFloor
               + ", "
               + maxFloor
@@ -169,20 +168,20 @@ public class SafetyController {
     return true;
   }
 
-  // 3. ΠΡΩΤΟΚΟΛΛΑ ΕΚΤΑΚΤΗΣ ΑΝΑΓΚΗΣ (EN 81-73, EMERGENCY STOP, NO POWER)
+  // 3. EMERGENCY PROTOCOLS (EN 81-73, EMERGENCY STOP, NO POWER)
 
   /**
-   * Πρωτόκολλο Πυρκαγιάς (EN 81-73).
-   * Καλείται επαναληπτικά από το fireAlarm() της Elevator.
+   * Fire Protocol (EN 81-73).
+   * Called repeatedly by Elevator's fireAlarm().
    */
   public void handleFireAlarm() {
-    // Αν έχει ήδη ολοκληρωθεί η εκκένωση, μένει κλειδωμένος με MotorStatus.OFF μέχρι το reset
+    // If evacuation is already complete, stays locked with MotorStatus.OFF until reset
     if (fireAlarmLocked) {
       elevator.motor.setMotorStatus(Motor.MotorStatus.OFF);
       return;
     }
     int evacuationFloor = Math.max(minFloor, Math.min(maxFloor, EVACUATION_FLOOR));
-    // Πρώτο βήμα μόλις ενεργοποιηθεί το FIRE_ALARM: καθαρισμός όλων των κανονικών στάσεων
+    // First step as soon as FIRE_ALARM is triggered: clear all normal stops
     if (!fireAlarmInitialized) {
       peopleInside = elevator.peopleInside;
       fireAlarmInitialized = true;
@@ -190,14 +189,14 @@ public class SafetyController {
       System.err.println(
           "[FIRE ALARM - "
               + elevator.elevatorID
-              + "] Ενεργοποίηση εκκένωσης προς όροφο "
-              + evacuationFloor + " με " + peopleInside + " ανθρώπους μέσα");
+              + "] Activating evacuation to floor "
+              + evacuationFloor + " with " + peopleInside + " people inside");
     }
 
     double evacuationAlt = evacuationFloor * Elevator.heightBetweenFloorsMeters;
     double currentAlt = elevator.altitude.getPosition();
 
-    // Περίπτωση Α: Έφτασε (ή είναι ήδη) στον όροφο εκκένωσης
+    // Case A: Reached (or already at) evacuation floor
     if (Math.abs(currentAlt - evacuationAlt) <= ALIGNMENT_TOLERANCE_METERS) {
       elevator.altitude.setPosition(evacuationAlt);
       elevator.floor = evacuationFloor;
@@ -213,28 +212,28 @@ public class SafetyController {
       System.err.println(
           "[FIRE ALARM - "
               + elevator.elevatorID
-              + "] Εκκένωση ολοκληρώθηκε στον όροφο "
+              + "] Evacuation completed at floor "
               + evacuationFloor
-              + ". Πόρτες OPEN, κινητήρας OFF. Αναμονή για reset.");
+              + ". Doors OPEN, motor OFF. Waiting for reset.");
       return;
     }
 
-    // Περίπτωση Β: Δεν είναι στον όροφο εκκένωσης -> κλείνει πόρτες αν είναι ανοιχτές
+    // Case B: Not at evacuation floor -> close doors if open
     if (elevator.door.getDoorStatus() != Door.DoorStatus.CLOSE) {
       elevator.motor.closeDoor();
       return;
     }
 
-    // Άμεση μετάβαση στον όροφο εκκένωσης χωρίς στάσεις
+    // Direct transition to evacuation floor without stops
     int dir = (currentAlt > evacuationAlt) ? -1 : 1;
     elevator.setEvacuationTarget(EVACUATION_FLOOR, dir == 1 ? Elevator.Direction.UP : Elevator.Direction.DOWN);
     elevator.moveTowards(dir);
   }
 
   /**
-   * Πρωτόκολλο Emergency Stop.
-   * Άμεσο MotorStatus.OFF, διατήρηση θέσης (μηχανικό φρένο), ειδοποίηση στην οθόνη.
-   * Δεν ανοίγει πόρτες αν είναι μεταξύ ορόφων.
+   * Emergency Stop Protocol.
+   * Immediate MotorStatus.OFF, hold position (mechanical brake), notify display.
+   * Does not open doors if between floors.
    */
   public void handleEmergencyStop() {
     elevator.motor.setMotorStatus(Motor.MotorStatus.OFF);
@@ -244,20 +243,20 @@ public class SafetyController {
       emergencyNotified = true;
       String alignmentMsg =
           isAlignedWithFloor()
-              ? "Ευθυγραμμισμένος στον όροφο " + elevator.floor + "."
-              : "Μεταξύ ορόφων — οι πόρτες παραμένουν κλειδωμένες.";
+              ? "Aligned at floor " + elevator.floor + "."
+              : "Between floors — doors remain locked.";
       System.err.println(
           "[EMERGENCY STOP - "
               + elevator.elevatorID
-              + "] Κινητήρας OFF, μηχανικό φρένο ενεργό. "
+              + "] Motor OFF, mechanical brake active. "
               + alignmentMsg);
     }
   }
 
   /**
-   * Πρωτόκολλο Διακοπής Ρεύματος (NO_POWER).
-   * Άμεσο MotorStatus.OFF, διατήρηση θέσης (μηχανικό φρένο), ειδοποίηση στην οθόνη.
-   * Δεν ανοίγει πόρτες αν είναι μεταξύ ορόφων.
+   * Power Outage Protocol (NO_POWER).
+   * Immediate MotorStatus.OFF, hold position (mechanical brake), notify display.
+   * Does not open doors if between floors.
    */
   public void handleNoPower() {
     elevator.motor.setMotorStatus(Motor.MotorStatus.OFF);
@@ -267,18 +266,18 @@ public class SafetyController {
       noPowerNotified = true;
       String alignmentMsg =
           isAlignedWithFloor()
-              ? "Ευθυγραμμισμένος στον όροφο " + elevator.floor + "."
-              : "Μεταξύ ορόφων — οι πόρτες παραμένουν κλειδωμένες.";
+              ? "Aligned at floor " + elevator.floor + "."
+              : "Between floors — doors remain locked.";
       System.err.println(
           "[NO POWER - "
               + elevator.elevatorID
-              + "] Διακοπή ρεύματος! Κινητήρας OFF, μηχανικό φρένο ενεργό. "
+              + "] Power outage! Motor OFF, mechanical brake active. "
               + alignmentMsg);
     }
   }
 
   /**
-   * Επαναφορά του ανελκυστήρα σε κανονική λειτουργία (μετά από FIRE_ALARM / EMERGENCY_STOP / NO_POWER).
+   * Resets the elevator to normal operation (after FIRE_ALARM / EMERGENCY_STOP / NO_POWER).
    */
   public void reset() {
     elevator.setOperatingState(Elevator.OperatingState.NORMAL);
@@ -295,7 +294,7 @@ public class SafetyController {
     noPowerNotified = false;
     lastError = null;
     elevator.motor.setMotorStatus(Motor.MotorStatus.ON);
-    System.out.println("[SAFETY - " + elevator.elevatorID + "] Reset ολοκληρώθηκε. Κατάσταση: NORMAL.");
+    System.out.println("[SAFETY - " + elevator.elevatorID + "] Reset complete. State: NORMAL.");
   }
 
   private void cutMotorPower(String reason) {

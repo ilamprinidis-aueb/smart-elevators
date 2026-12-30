@@ -9,7 +9,7 @@ public class TestDoor {
 
   @Before
   public void setup() {
-    door = new Door();
+    door = new Door(2, 2);
   }
 
   @Test

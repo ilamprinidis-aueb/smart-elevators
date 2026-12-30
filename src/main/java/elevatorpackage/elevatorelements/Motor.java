@@ -14,13 +14,15 @@ public class Motor {
   private volatile MotorStatus motorStatus;
   private volatile ElevatorPosition position;
   private volatile Door door;
+  private String elevatorID;
   int oneSecond;
 
-  public Motor(double speed, ElevatorPosition position, Door door, int oneSecond) {
+  public Motor(double speed, ElevatorPosition position, Door door, int oneSecond, String elevatorID) {
     this.speed = speed;
     this.position = position;
     this.door = door;
     this.oneSecond = oneSecond;
+    this.elevatorID = elevatorID;
     motorStatus = MotorStatus.ON;
   }
 
@@ -41,12 +43,12 @@ public class Motor {
     }
     try {
       door.setDoorStatus(Door.DoorStatus.OPENING);
-      System.out.println("Elevator's doors opening");
+      System.out.println("Elevator " + elevatorID + " door opening");
       
-      Thread.sleep(2 * oneSecond);
+      Thread.sleep((long) (door.DOORS_OPEN_DELAY * oneSecond));
 
       door.setDoorStatus(Door.DoorStatus.OPEN);
-      System.out.println("Elevator's doors open");
+      System.out.println("Elevator's " + elevatorID + " doors open");
     } catch (InterruptedException e) {
       System.out.println("Thread interrupted");
       Thread.currentThread().interrupt();
@@ -59,12 +61,12 @@ public class Motor {
     }
     try {
       door.setDoorStatus(Door.DoorStatus.CLOSING);
-      System.out.println("Elevator's doors closing");
+      System.out.println("Elevator " + elevatorID + " door closing");
       
-      Thread.sleep(2 * oneSecond);
+      Thread.sleep((long) (door.DOORS_CLOSE_DELAY * oneSecond));
 
       door.setDoorStatus(Door.DoorStatus.CLOSE);
-      System.out.println("Elevator's doors close");
+      System.out.println("Elevator " + elevatorID + " doors close");
     } catch (InterruptedException e) {
       System.out.println("Thread interrupted");
       Thread.currentThread().interrupt();

@@ -10,9 +10,12 @@ public class Door {
   };
 
   private volatile DoorStatus doorStatus;
+  public final double DOORS_OPEN_DELAY, DOORS_CLOSE_DELAY;
 
-  public Door() {
+  public Door(double doors_open_delay, double doors_close_delay) {
     doorStatus = DoorStatus.CLOSE;
+    DOORS_OPEN_DELAY = doors_open_delay;
+    DOORS_CLOSE_DELAY = doors_close_delay;
   }
 
   public synchronized DoorStatus getDoorStatus() {

@@ -2,10 +2,15 @@ package elevatorpackage;
 
 import datastructures.Path;
 import datastructures.Pair;
-import elevatorpackage.elevatorelements.*;
+
+import elevatorpackage.elevatorelements.Door;
+import elevatorpackage.elevatorelements.Motor;
+import elevatorpackage.elevatorelements.Cage;
+import elevatorpackage.elevatorelements.ElevatorPosition;
 
 import java.io.IOException;
 import java.time.Instant;
+import java.util.List;
 import java.time.Duration;
 
 public class Elevator implements Runnable {
@@ -16,7 +21,7 @@ public class Elevator implements Runnable {
     IDLE
   };
 
-  public static enum OperatingState { // NOT IMPLEMENTED
+  public static enum OperatingState {
     NORMAL,
     EMERGENCY_STOP,
     FIRE_ALARM,
@@ -29,16 +34,19 @@ public class Elevator implements Runnable {
       String operatingState,
       int currentFloor,
       String direction,
-      String doorState) {}
+      String doorState,
+      List<Integer> nextStops) {}
 
   public record ElevatorRequest(int sourceFloor, int destinationFloor) {}
 
   public static int oneSecond = 1000; // .sleep(1000) is equal to one second
+  public static int fps = 25; // how many times the elevator will change position in 1 second
   public final static double ARRIVAL_TOLERANCE_METERS = 0.05;
   public final static double heightBetweenFloorsMeters = 3; // meters
-  public static int fps = 25; // how many times the elevator will change position in 1 second
 
   public final int CAPACITY;
+  public final double FUEL_COST = 5;
+  public final double WAIT_DELAY = 4;
   int peopleInside;
 
   Cage cage; // not used
@@ -92,10 +100,11 @@ public class Elevator implements Runnable {
     this.elevatorID = elevatorId;
     port = 8081 + (int) elevatorId.charAt(0) - (int) ('A');
     cage = new Cage(width, length, height);
-    door = new Door();
-    motor = new Motor(speed, altitude, door, oneSecond);
+    door = new Door(2, 2);
+    motor = new Motor(speed, altitude, door, oneSecond, elevatorId);
     this.CAPACITY = CAPACITY;
-    elevatorPath = new Path(floor, CAPACITY);
+    double doors_delay = door.DOORS_OPEN_DELAY + door.DOORS_CLOSE_DELAY + WAIT_DELAY;
+    elevatorPath = new Path(floor, CAPACITY, doors_delay, heightBetweenFloorsMeters / motor.getSpeed(), FUEL_COST);
   }
 
   public void elevatorStart() {
@@ -227,11 +236,9 @@ public class Elevator implements Runnable {
     double dtSeconds = Duration.between(last, now).toNanos() / 1_000_000_000.0 * 1000 / oneSecond;
     motor.moveElevator(dir, dtSeconds);
     checkLimits();
-    if(targetFloor != Integer.MAX_VALUE) {
-      double target = targetFloor * heightBetweenFloorsMeters;
-      if (dir * (altitude.getPosition() - target) >= 0) {
-        altitude.setPosition(target);
-      }
+    double target = targetFloor * heightBetweenFloorsMeters;
+    if (dir * (altitude.getPosition() - target) >= 0) {
+      altitude.setPosition(target);
     }
     updateFloor(dir);
   }
@@ -273,7 +280,7 @@ public class Elevator implements Runnable {
 
   public synchronized ElevatorStatusResponse getElevatorStatus() {
     return new ElevatorStatusResponse(
-        elevatorID, operatingState.name(), floor, direction.name(), door.getDoorStatus().name());
+        elevatorID, operatingState.name(), floor, direction.name(), door.getDoorStatus().name(), elevatorPath.getPath());
   }
 
   public void setOperatingState(OperatingState operatingState) {
@@ -282,7 +289,7 @@ public class Elevator implements Runnable {
 
   public synchronized boolean addRequest(ElevatorRequest elevatorRequest) {
     if (safety == null || !safety.canAcceptRequest(elevatorRequest)) {
-      System.out.println("Elevator can't accept request due to safety reasons");
+      System.out.println("Elevator " + elevatorID + " can't accept request due to safety reasons");
       return false;
     }
     elevatorPath.addRequest(
@@ -296,13 +303,13 @@ public class Elevator implements Runnable {
   private void openDoorsSafely() {
     safety.assertSafeToOpenDoors();
     motor.openDoor();
-    elevatorSleep(4*oneSecond);
+    elevatorSleep((int) (WAIT_DELAY * oneSecond));
     motor.closeDoor();
   }
 
   public synchronized long checkRequestCost(ElevatorRequest elevatorRequest) {
     if (safety == null || !safety.canAcceptRequest(elevatorRequest)) {
-      System.out.println("Elevator can't accept request due to safety reasons");
+      System.out.println("Elevator " + elevatorID + " can't accept request due to safety reasons");
       return Long.MAX_VALUE;   // means "this elevator can't take it"
     }
     return elevatorPath.imagineRequest(
@@ -325,16 +332,17 @@ public class Elevator implements Runnable {
   }
 
   public synchronized void stop() {
+    if(!running) {
+      return;
+    }
     try {
       client.unregisterElevator(elevatorID);
-      running = false;
-      server.stop();
     } catch (InterruptedException e) {
+      Thread.currentThread().interrupt();
       System.out.println(e);
     } finally {
       running = false;
       server.stop();
     }
-    return;
   }
 }

@@ -1,6 +1,5 @@
-package elevatorpackage.datastructures;
+package datastructures;
 
-import datastructures.Queue;
 import org.junit.Assert;
 import org.junit.Before;
 import org.junit.Test;

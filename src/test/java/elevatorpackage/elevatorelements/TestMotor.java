@@ -16,8 +16,8 @@ public class TestMotor {
   @Before
   public void setup() {
     position = new ElevatorPosition(0);
-    door = new Door();
-    motor = new Motor(SPEED, position, door, ONE_SECOND);
+    door = new Door(2, 2);
+    motor = new Motor(SPEED, position, door, ONE_SECOND, "A");
   }
 
   @Test
