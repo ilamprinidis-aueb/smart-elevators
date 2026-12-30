@@ -48,7 +48,7 @@ public class Motor {
       Thread.sleep((long) (door.DOORS_OPEN_DELAY * oneSecond));
 
       door.setDoorStatus(Door.DoorStatus.OPEN);
-      System.out.println("Elevator's " + elevatorID + " doors open");
+      System.out.println("Elevator " + elevatorID + " door open");
     } catch (InterruptedException e) {
       System.out.println("Thread interrupted");
       Thread.currentThread().interrupt();
@@ -66,7 +66,7 @@ public class Motor {
       Thread.sleep((long) (door.DOORS_CLOSE_DELAY * oneSecond));
 
       door.setDoorStatus(Door.DoorStatus.CLOSE);
-      System.out.println("Elevator " + elevatorID + " doors close");
+      System.out.println("Elevator " + elevatorID + " door close");
     } catch (InterruptedException e) {
       System.out.println("Thread interrupted");
       Thread.currentThread().interrupt();
