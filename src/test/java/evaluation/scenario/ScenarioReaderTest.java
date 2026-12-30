@@ -44,4 +44,24 @@ public class ScenarioReaderTest {
   public void needsBuildingSize() {
     ScenarioReader.parse(List.of("0, 0, 5"));
   }
+
+  @Test
+  public void rejectsNegativeTime() {
+    try {
+      ScenarioReader.parse(List.of("# elevators: 2", "# floors: 10", "-5, 0, 3"));
+      fail("έπρεπε να πετάξει εξαίρεση");
+    } catch (IllegalArgumentException e) {
+      assertTrue(e.getMessage(), e.getMessage().contains("αρνητικός χρόνος"));
+    }
+  }
+
+  @Test
+  public void rejectsWrongNumberOfValues() {
+    try {
+      ScenarioReader.parse(List.of("# elevators: 2", "# floors: 10", "0, 5"));
+      fail("έπρεπε να πετάξει εξαίρεση");
+    } catch (IllegalArgumentException e) {
+      assertTrue(e.getMessage(), e.getMessage().contains("περιμένω 3 τιμές"));
+    }
+  }
 }
