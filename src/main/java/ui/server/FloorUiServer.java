@@ -1,5 +1,7 @@
 package ui.server;
 
+import com.fasterxml.jackson.databind.DeserializationFeature;
+import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.sun.net.httpserver.HttpExchange;
 import com.sun.net.httpserver.HttpHandler;
@@ -20,9 +22,13 @@ public class FloorUiServer {
   private volatile String activeMessage;
 
   public FloorUiServer(int floor, int port) {
+    if (port < 0 || port > 65535) {
+      throw new IllegalArgumentException("Port must be between 0 and 65535.");
+    }
     this.floor = floor;
     this.port = port;
-    this.objectMapper = new ObjectMapper();
+    this.objectMapper =
+        new ObjectMapper().enable(DeserializationFeature.FAIL_ON_TRAILING_TOKENS);
   }
 
   public void start() throws IOException {
@@ -33,7 +39,7 @@ public class FloorUiServer {
     server.setExecutor(null);
     server.start();
 
-    System.out.println("FloorUiServer listening at http://localhost:" + port + endpointPath);
+    System.out.println("FloorUiServer listening at http://localhost:" + getPort() + endpointPath);
   }
 
   public void stop() {
@@ -43,8 +49,32 @@ public class FloorUiServer {
     }
   }
 
+  public int getPort() {
+    return server != null ? server.getAddress().getPort() : port;
+  }
+
   public String getActiveMessage() {
     return activeMessage;
+  }
+
+  private int processMessageRequest(InputStream requestBody) {
+    try {
+      JsonNode root = objectMapper.readTree(requestBody);
+      if (root == null || !root.isObject() || !root.has("message")) {
+        return 400;
+      }
+
+      JsonNode messageNode = root.get("message");
+      if (!messageNode.isNull() && !messageNode.isTextual()) {
+        return 400;
+      }
+
+      FloorMessageDto incoming = objectMapper.treeToValue(root, FloorMessageDto.class);
+      handleFloorMessage(incoming.message());
+      return 200;
+    } catch (IOException e) {
+      return 400;
+    }
   }
 
   private class MessageHandler implements HttpHandler {
@@ -66,11 +96,7 @@ public class FloorUiServer {
         statusCode = 405;
       } else {
         try (InputStream requestBody = exchange.getRequestBody()) {
-          FloorMessageDto incoming = objectMapper.readValue(requestBody, FloorMessageDto.class);
-          handleFloorMessage(incoming.message());
-          statusCode = 200;
-        } catch (IOException e) {
-          statusCode = 400;
+          statusCode = processMessageRequest(requestBody);
         }
       }
 
