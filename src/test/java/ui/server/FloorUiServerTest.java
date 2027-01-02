@@ -92,8 +92,7 @@ public class FloorUiServerTest {
   @Test
   public void postGreekUtf8MessageIsPreserved() throws Exception {
     String alert = "ΠΡΟΣΟΧΗ: Συναγερμός πυρκαγιάς.";
-    HttpResponse<String> response =
-        send("POST", endpointUrl, "{\"message\":\"" + alert + "\"}");
+    HttpResponse<String> response = send("POST", endpointUrl, "{\"message\":\"" + alert + "\"}");
 
     assertStatusResponse(response, 200);
     assertEquals(alert, server.getActiveMessage());
@@ -110,8 +109,7 @@ public class FloorUiServerTest {
 
   @Test
   public void postNullMessageClearsActiveMessage() throws Exception {
-    assertStatusResponse(
-        send("POST", endpointUrl, "{\"message\":\"Temporary alert\"}"), 200);
+    assertStatusResponse(send("POST", endpointUrl, "{\"message\":\"Temporary alert\"}"), 200);
     assertEquals("Temporary alert", server.getActiveMessage());
 
     HttpResponse<String> resetResponse = send("POST", endpointUrl, "{\"message\":null}");
@@ -156,8 +154,7 @@ public class FloorUiServerTest {
 
   @Test
   public void unexpectedSubpathReturns404() throws Exception {
-    HttpResponse<String> response =
-        send("POST", endpointUrl + "/extra", "{\"message\":\"test\"}");
+    HttpResponse<String> response = send("POST", endpointUrl + "/extra", "{\"message\":\"test\"}");
 
     assertStatusResponse(response, 404);
   }
@@ -167,8 +164,7 @@ public class FloorUiServerTest {
     FloorUiServer basementServer = new FloorUiServer(-1, 0);
     try {
       basementServer.start();
-      String basementUrl =
-          "http://127.0.0.1:" + basementServer.getPort() + "/api/v1/ui/-1/message";
+      String basementUrl = "http://127.0.0.1:" + basementServer.getPort() + "/api/v1/ui/-1/message";
 
       HttpResponse<String> response =
           send("POST", basementUrl, "{\"message\":\"Basement maintenance\"}");
