@@ -35,7 +35,7 @@ public class Elevator implements Runnable {
       int currentFloor,
       String direction,
       String doorState,
-      Double weightInKg,
+      Double currentWeightKg,
       List<Integer> nextStops) {}
 
   public record ElevatorRequest(int sourceFloor, int destinationFloor) {}
@@ -115,7 +115,7 @@ public class Elevator implements Runnable {
     try {
       server.start();
     } catch (IOException e) {
-      System.out.println("\nElevator Server interrupted, ID: " + elevatorID);
+      System.out.println("\nElevator Server interrupted, ID: " + elevatorID + " " + e);
       return;
     }
 

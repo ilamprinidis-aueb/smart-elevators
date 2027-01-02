@@ -1,6 +1,7 @@
 // https://claude.ai/share/2c525902-2b9a-4d46-98e6-6d671b656674
 package centralelements.Handlers;
 
+import centralelements.BuildingConfig;
 import centralelements.DispatchAlgorithm;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.sun.net.httpserver.HttpExchange;
@@ -40,13 +41,18 @@ public class DispatchHandler implements HttpHandler {
       try (InputStream is = exchange.getRequestBody()) {
         // Unpack the incoming JSON stream into your Java object
         ElevatorRequest request = mapper.readValue(is, ElevatorRequest.class);
+        int from = request.sourceFloor();
+        int to = request.destinationFloor();
 
-        String elevatorId =
-            dispatchAlgorithm.addRequest(request.sourceFloor, request.destinationFloor);
-
-        statusCode = 200;
-        ElevatorResponse resObj = new ElevatorResponse(statusCode, elevatorId);
-        responseBody = mapper.writeValueAsString(resObj);
+        if (from < BuildingConfig.MIN_FLOOR || from > BuildingConfig.MAX_FLOOR
+            || to < BuildingConfig.MIN_FLOOR || to > BuildingConfig.MAX_FLOOR) {
+          statusCode = 400;
+          responseBody = mapper.writeValueAsString(new ElevatorResponse(statusCode, "none"));
+        } else {
+          String elevatorId = dispatchAlgorithm.addRequest(from, to);
+          statusCode = 200;
+          responseBody = mapper.writeValueAsString(new ElevatorResponse(statusCode, elevatorId));
+        }
       } catch (IOException e) {
         // Triggers if the client sends malformed JSON or missing/wrong-type fields
         statusCode = 400;
