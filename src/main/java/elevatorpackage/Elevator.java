@@ -35,6 +35,7 @@ public class Elevator implements Runnable {
       int currentFloor,
       String direction,
       String doorState,
+      Double weightInKg,
       List<Integer> nextStops) {}
 
   public record ElevatorRequest(int sourceFloor, int destinationFloor) {}
@@ -47,7 +48,9 @@ public class Elevator implements Runnable {
   public final int CAPACITY;
   public final double FUEL_COST = 5;
   public final double WAIT_DELAY = 4;
-  int peopleInside;
+  public final double ONE_PERSON_WEIGHT = 70; //kg
+  int peopleInside = 0;
+  double weightInKg = 0;
 
   Cage cage; // not used
   Motor motor;
@@ -267,6 +270,7 @@ public class Elevator implements Runnable {
     direction = Direction.IDLE;
     System.out.println("Elevator " + elevatorID + " reached destination floor " + floor);
     peopleInside += elevatorPath.reachedStop();
+    weightInKg = peopleInside * ONE_PERSON_WEIGHT;
   }
 
   private void elevatorSleep(int timeInMS) {
@@ -280,7 +284,7 @@ public class Elevator implements Runnable {
 
   public synchronized ElevatorStatusResponse getElevatorStatus() {
     return new ElevatorStatusResponse(
-        elevatorID, operatingState.name(), floor, direction.name(), door.getDoorStatus().name(), elevatorPath.getPath());
+        elevatorID, operatingState.name(), floor, direction.name(), door.getDoorStatus().name(), weightInKg, elevatorPath.getPath());
   }
 
   public void setOperatingState(OperatingState operatingState) {
@@ -319,6 +323,7 @@ public class Elevator implements Runnable {
   synchronized void clearStops() {
     targetFloor = Integer.MAX_VALUE;
     peopleInside = 0;
+    weightInKg = 0;
     elevatorPath.clear();
   }
 
